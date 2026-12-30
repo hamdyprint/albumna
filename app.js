@@ -174,30 +174,14 @@ function renderTimeline(){
   $('importPhotoBtn').classList.toggle('hidden', state.kind !== 'photo');
   $('importVideoBtn').classList.toggle('hidden', state.kind !== 'video');
   const photos = itemsOfKind('photo').length, videos = itemsOfKind('video').length;
-  $('countLine').textContent = countLabel(photos, 'photo') + ' · ' + countLabel(videos, 'video');
-
-  let lastKey = null, grid = null;
-  for (const it of list) {
-    const d = new Date(it.takenAt);
-    const key = d.getFullYear() + '-' + d.getMonth();
-    if (key !== lastKey) {
-      lastKey = key;
-      const head = document.createElement('div');
-      head.className = 'month-head';
-      const b = document.createElement('b');
-      b.textContent = monthLabel(d.getFullYear(), d.getMonth());
-      const span = document.createElement('span');
-      const cnt = list.filter(x => { const xd = new Date(x.takenAt); return xd.getFullYear() === d.getFullYear() && xd.getMonth() === d.getMonth(); }).length;
-      span.textContent = countLabel(cnt, state.kind);
-      const rule = document.createElement('i');
-      head.append(b, span, rule);
-      wrap.appendChild(head);
-      grid = document.createElement('div');
-      grid.className = 'grid';
-      wrap.appendChild(grid);
-    }
-    grid.appendChild(cellFor(it));
-  }
+  const line = $('countLine');
+  line.textContent = countLabel(photos, 'photo') + ' · ' + countLabel(videos, 'video');
+  line.classList.toggle('hidden', list.length === 0);
+  if (!list.length) return;
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  for (const it of list) grid.appendChild(cellFor(it, list));
+  wrap.appendChild(grid);
 }
 
 function cellFor(it, list){
@@ -214,10 +198,6 @@ function cellFor(it, list){
     img.style.background = 'linear-gradient(135deg,#4a2b3a,#2a1620)';
   }
   cell.appendChild(img);
-  const db = document.createElement('div');
-  db.className = 'datebadge';
-  db.textContent = shortDate(it.takenAt);
-  cell.appendChild(db);
   if (it.kind === 'video') {
     const vb = document.createElement('div');
     vb.className = 'vbadge';
@@ -285,11 +265,13 @@ async function importPhotos(files){
     try {
       const head = await f.slice(0, 128 * 1024).arrayBuffer();
       const exifTs = exifDateFromJpeg(head);
+      const gps = exifGpsFromJpeg(head);
       const takenAt = exifTs || f.lastModified || Date.now();
       const c = await compressImage(f);
       await dbPut('items', {
         id: uid(), kind: 'photo', takenAt,
         dateSource: exifTs ? 'exif' : 'file',
+        lat: gps ? gps.lat : null, lon: gps ? gps.lon : null,
         blob: c.blob, thumb: c.thumb, w: c.w, h: c.h,
         origW: c.origW, origH: c.origH,
         origSize: f.size, size: c.blob.size,

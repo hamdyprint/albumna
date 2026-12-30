@@ -161,6 +161,82 @@ function exifDateFromJpeg(buffer){
   return null;
 }
 
+/* ---------- EXIF gps ---------- */
+function exifGpsFromJpeg(buffer){
+  try {
+    const view = new DataView(buffer);
+    if (view.getUint16(0, false) !== 0xFFD8) return null;
+    let off = 2;
+    while (off < view.byteLength - 4) {
+      if (view.getUint8(off) !== 0xFF) { off++; continue; }
+      const marker = view.getUint8(off + 1);
+      const size = view.getUint16(off + 2, false);
+      if (marker === 0xE1) {
+        const start = off + 4;
+        if (view.getUint32(start, false) === 0x45786966) {
+          const tiff = start + 6;
+          const little = view.getUint16(tiff, false) === 0x4949;
+          const ifd0 = tiff + view.getUint32(tiff + 4, little);
+          const readEntries = (dirStart) => {
+            const out = {};
+            if (dirStart + 2 > view.byteLength) return out;
+            const count = view.getUint16(dirStart, little);
+            for (let i = 0; i < count; i++) {
+              const entry = dirStart + 2 + i * 12;
+              if (entry + 12 > view.byteLength) break;
+              const tag = view.getUint16(entry, little);
+              const type = view.getUint16(entry + 2, little);
+              const num = view.getUint32(entry + 4, little);
+              if (type === 2 && num <= 4) {
+                let s2 = '';
+                for (let k = 0; k < 4; k++) {
+                  const c = view.getUint8(entry + 8 + k);
+                  if (!c) break;
+                  s2 += String.fromCharCode(c);
+                }
+                out[tag] = s2;
+              } else if (type === 2) {
+                const vOff = tiff + view.getUint32(entry + 8, little);
+                let s2 = '';
+                for (let j = 0; j < num && vOff + j < view.byteLength; j++) {
+                  const c = view.getUint8(vOff + j);
+                  if (!c) break;
+                  s2 += String.fromCharCode(c);
+                }
+                out[tag] = s2;
+              } else if (type === 4) {
+                out[tag] = view.getUint32(entry + 8, little);
+              } else if (type === 5) {
+                const vOff = tiff + view.getUint32(entry + 8, little);
+                const vals = [];
+                for (let j = 0; j < num; j++) {
+                  const n = view.getUint32(vOff + j * 8, little);
+                  const d = view.getUint32(vOff + j * 8 + 4, little);
+                  vals.push(d ? n / d : 0);
+                }
+                out[tag] = vals;
+              }
+            }
+            return out;
+          };
+          const tags = readEntries(ifd0);
+          if (!tags[0x8825]) return null;
+          const g = readEntries(tiff + tags[0x8825]);
+          if (!Array.isArray(g[2]) || !Array.isArray(g[4])) return null;
+          const toDeg = v => v[0] + (v[1] || 0) / 60 + (v[2] || 0) / 3600;
+          let lat = toDeg(g[2]), lon = toDeg(g[4]);
+          if (g[1] === 'S') lat = -lat;
+          if (g[3] === 'W') lon = -lon;
+          if (!isFinite(lat) || !isFinite(lon) || (!lat && !lon)) return null;
+          return { lat, lon };
+        }
+      }
+      off += 2 + size;
+    }
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
 /* ---------- image compress ---------- */
 const MAX_EDGE = 1600;
 const THUMB_EDGE = 420;

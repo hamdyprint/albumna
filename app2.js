@@ -90,6 +90,67 @@ function openItemSheet(it){
 }
 
 /* ---------- reels ---------- */
+/* info rows shown inside the viewer: date, place if the file carries it, kind and size */
+function reelInfoRows(it){
+  const rows = [];
+  rows.push('<div class="ri-row"><svg class="ri-ic"><use href="#i-cal"/></svg><span>' +
+    fullDate(it.takenAt) + '</span></div>');
+  if (it.lat != null && it.lon != null) {
+    rows.push('<div class="ri-row"><svg class="ri-ic"><use href="#i-pin"/></svg><span>' +
+      Math.abs(it.lat).toFixed(3) + '° ' + (it.lat >= 0 ? 'ش' : 'ج') + ' · ' +
+      Math.abs(it.lon).toFixed(3) + '° ' + (it.lon >= 0 ? 'ق' : 'غ') + '</span></div>');
+  }
+  rows.push('<div class="ri-row"><svg class="ri-ic"><use href="' +
+    (it.kind === 'photo' ? '#i-photos' : '#i-play') + '"/></svg><span>' +
+    (it.kind === 'photo' ? 'صورة' : 'فيديو') + ' · ' + bytesLabel(it.size || 0) + '</span></div>');
+  return rows.join('');
+}
+
+/* the info bar is hidden until he asks for it: tap the photo, or pull up from the bottom.
+   swiping down puts it away. every other vertical swipe still changes the item. */
+function wireReelInfo(sec, info){
+  let y0 = 0, x0 = 0, t0 = 0, consumed = false, pull = false, moved = false;
+  const shown = () => info.classList.contains('show');
+  const set = on => info.classList.toggle('show', on);
+  sec.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    y0 = t.clientY; x0 = t.clientX; t0 = Date.now();
+    consumed = false; moved = false;
+    pull = !shown() && t.clientY > window.innerHeight * 0.68;
+  }, { passive: true });
+  sec.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dy = y0 - t.clientY, dx = Math.abs(x0 - t.clientX);
+    if (Math.abs(dy) > 10 || dx > 10) moved = true;
+    if (Math.abs(dy) < Math.abs(dx)) return;
+    if (!shown() && pull && dy > 14) { e.preventDefault(); consumed = true; }
+    else if (shown() && dy < -14) { e.preventDefault(); consumed = true; }
+  }, { passive: false });
+  sec.addEventListener('touchend', e => {
+    if (consumed) { set(!shown()); return; }
+    if (moved || Date.now() - t0 > 400) return;
+    if (e.target.closest && e.target.closest('.reel-info')) return;
+    if (e.target.tagName === 'VIDEO') return;
+    set(!shown());
+  }, { passive: true });
+}
+
+/* a one-time hint so the first look is not a guessing game */
+function maybeShowInfoHint(){
+  let seen = true;
+  try { seen = !!localStorage.getItem('albumna.hint.info'); } catch (e) { seen = true; }
+  if (seen) return;
+  try { localStorage.setItem('albumna.hint.info', '1'); } catch (e) {}
+  const h = document.createElement('div');
+  h.className = 'reel-hint';
+  h.textContent = 'دوس على الصورة تشوف التاريخ';
+  $('reelsView').appendChild(h);
+  requestAnimationFrame(() => h.classList.add('in'));
+  setTimeout(() => { h.classList.remove('in'); setTimeout(() => h.remove(), 400); }, 3200);
+}
+
 function openReels(list, startId){
   if (!list || !list.length) return;
   const feed = $('reelsFeed');
@@ -112,23 +173,21 @@ function openReels(list, startId){
       if (it.poster) v.poster = URL.createObjectURL(it.poster);
       sec.appendChild(v);
     }
-    const cap = document.createElement('div');
-    cap.className = 'reel-caption';
-    const b = document.createElement('b');
-    b.textContent = fullDate(it.takenAt);
-    const s = document.createElement('span');
-    s.textContent = it.kind === 'photo' ? 'صورة' : 'فيديو';
-    cap.append(b, s);
-    const editBtn = document.createElement('button');
-    editBtn.textContent = 'التاريخ';
-    editBtn.style.cssText = 'margin-top:8px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);' +
-      'color:#fff;font-family:inherit;font-size:13px;padding:8px 12px;border-radius:12px';
-    editBtn.onclick = () => { document.querySelectorAll('#reelsFeed video').forEach(v => v.pause()); openItemSheet(it); };
-    cap.appendChild(editBtn);
-    sec.appendChild(cap);
+    const info = document.createElement('div');
+    info.className = 'reel-info';
+    info.innerHTML = '<div class="ri-sheet"><div class="ri-rows">' + reelInfoRows(it) + '</div>' +
+      '<button class="ri-edit" type="button">تعديل التاريخ</button></div>';
+    info.querySelector('.ri-edit').onclick = (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
+      openItemSheet(it);
+    };
+    sec.appendChild(info);
+    wireReelInfo(sec, info);
     feed.appendChild(sec);
   });
   $('reelsView').classList.remove('hidden');
+  maybeShowInfoHint();
   const idx = Math.max(0, list.findIndex(x => x.id === startId));
   requestAnimationFrame(() => {
     const el = feed.children[idx];
@@ -145,6 +204,7 @@ function openReels(list, startId){
 function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + n; }
 function closeReels(){
   document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
+  document.querySelectorAll('#reelsView .reel-hint').forEach(h => h.remove());
   $('reelsView').classList.add('hidden');
 }
 
