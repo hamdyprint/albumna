@@ -3,18 +3,18 @@
 body.theme-light{
   --bg:#fff1e8;
   --mesh:
-    radial-gradient(58% 40% at 6% -6%, #ffb0a0 0%, rgba(255,176,160,0) 62%),
-    radial-gradient(52% 36% at 100% -2%, #ff9fc2 0%, rgba(255,159,194,0) 60%),
-    radial-gradient(62% 44% at 92% 40%, #b9a2ff 0%, rgba(185,162,255,0) 62%),
-    radial-gradient(66% 46% at 2% 56%, #ffcb75 0%, rgba(255,203,117,0) 60%),
-    radial-gradient(58% 40% at 48% 100%, #ff96bd 0%, rgba(255,150,189,0) 62%),
-    linear-gradient(168deg, #fff4ec 0%, #ffe8f1 38%, #f2ebff 70%, #fff0e3 100%);
-  --surface:rgba(255,255,255,.64);
+    radial-gradient(86% 58% at 6% -10%, #ff9d87 0%, rgba(255,157,135,0) 58%),
+    radial-gradient(80% 54% at 104% 2%, #ff86b4 0%, rgba(255,134,180,0) 56%),
+    radial-gradient(92% 64% at 98% 56%, #a17dff 0%, rgba(161,125,255,0) 58%),
+    radial-gradient(96% 68% at -8% 72%, #ffbf52 0%, rgba(255,191,82,0) 55%),
+    radial-gradient(70% 46% at 52% 106%, #ff7fa8 0%, rgba(255,127,168,0) 58%),
+    linear-gradient(170deg, #ffe2d4 0%, #ffd2e3 32%, #e2d5ff 66%, #ffe9d9 100%);
+  --surface:rgba(255,255,255,.7);
   --surface-2:rgba(255,255,255,.44);
   --surface-solid:#fffaf6;
   --ink:#2a211e;
   --ink-soft:#544742;
-  --muted:#6f5f57;
+  --muted:#5f4d46;
   --accent:#b04a63;
   --accent-ink:#fff7f4;
   --accent-soft:rgba(255,255,255,.6);
