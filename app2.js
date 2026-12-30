@@ -277,17 +277,17 @@ async function runBackup(){
 
 /* ---------- his own background photo ---------- */
 async function applyBackground(){
-  const el = $('bgLayer');
-  if (!el) return;
   let blob = null;
   try { blob = await metaGet('bgPhoto', null); } catch (e) { blob = null; }
-  if (!blob) { el.classList.add('hidden'); el.style.backgroundImage = ''; return; }
+  const el = $('bgLayer');
+  if (el) { el.classList.add('hidden'); el.style.backgroundImage = ''; }
+  if (!blob) { document.body.style.backgroundImage = ''; document.body.classList.remove('has-bg'); return; }
   const dark = document.body.classList.contains('theme-dark');
   const scrim = dark
-    ? 'linear-gradient(rgba(14,8,12,.74), rgba(26,13,24,.8))'
-    : 'linear-gradient(rgba(255,246,241,.7), rgba(255,236,243,.74))';
-  el.style.backgroundImage = scrim + ', url(' + URL.createObjectURL(blob) + ')';
-  el.classList.remove('hidden');
+    ? 'linear-gradient(rgba(14,8,12,.68), rgba(24,12,22,.74))'
+    : 'linear-gradient(rgba(255,247,243,.68), rgba(255,238,245,.72))';
+  document.body.style.backgroundImage = scrim + ', url(' + URL.createObjectURL(blob) + ')';
+  document.body.classList.add('has-bg');
 }
 
 async function setBackgroundFromFile(file){
