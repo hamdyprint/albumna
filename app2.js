@@ -92,34 +92,120 @@ function openReels(list, startId){
       if (it.poster) v.poster = URL.createObjectURL(it.poster);
       sec.appendChild(v);
     }
-    sec.addEventListener('click', (e) => {
-      if (!$('reelsView').classList.contains('immersive')) return;
-      toggleImmersive(false);
-    });
+    bindReelTap(sec);
     feed.appendChild(sec);
   });
   $('reelsView').classList.remove('hidden');
-  toggleImmersive(false);
+  showControls(true);
   const idx = Math.max(0, list.findIndex(x => x.id === startId));
   requestAnimationFrame(() => {
-    const el = feed.children[idx];
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    feed.scrollLeft = idx * feed.clientWidth;
     updateCounter(idx, list.length);
   });
   feed.onscroll = () => {
-    const h = (feed.children[0] && feed.children[0].offsetHeight) || feed.clientHeight;
-    const i = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollTop / h)));
+    const w = feed.clientWidth || 1;
+    const i = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollLeft / w)));
     updateCounter(i, list.length);
     document.querySelectorAll('#reelsFeed video').forEach((v, vi) => { if (vi !== i) v.pause(); });
   };
+  bindReelDrag(feed);
 }
 function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + n; }
-function toggleImmersive(on){
-  $('reelsView').classList.toggle('immersive', !!on);
+
+/* the photo is the screen. one tap brings the close button and counter back for a moment,
+   a double tap switches between filling the screen and showing the whole photo */
+let reelsHideTimer = null, reelsLastTap = 0, reelsTapTimer = null;
+function showControls(on){
+  const rv = $('reelsView');
+  rv.classList.toggle('controls-on', !!on);
+  clearTimeout(reelsHideTimer);
+  if (on) reelsHideTimer = setTimeout(() => rv.classList.remove('controls-on'), 2800);
 }
+function bindReelTap(sec){
+  let downX = 0, downY = 0;
+  sec.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
+  sec.addEventListener('click', (e) => {
+    if (Math.abs(e.clientX - downX) > 12 || Math.abs(e.clientY - downY) > 12) return;
+    const now = Date.now();
+    if (now - reelsLastTap < 320) {
+      clearTimeout(reelsTapTimer);
+      reelsLastTap = 0;
+      sec.classList.toggle('fit');
+      showControls(false);
+      return;
+    }
+    reelsLastTap = now;
+    clearTimeout(reelsTapTimer);
+    reelsTapTimer = setTimeout(() => {
+      reelsLastTap = 0;
+      showControls(!$('reelsView').classList.contains('controls-on'));
+    }, 320);
+  });
+}
+/* dragging down (or right, when already on the first photo) lets go of the photo and closes,
+   the way the iPhone does it. On any other photo, left and right keep paging. */
+function bindReelDrag(feed){
+  if (feed.dataset.dragBound) return;
+  feed.dataset.dragBound = '1';
+  let el = null, sx = 0, sy = 0, dx = 0, dy = 0, axis = null, moved = false;
+  const view = $('reelsView');
+  const reset = () => { view.style.background = ''; };
+  feed.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    el = e.target.closest('.reel');
+    if (!el) return;
+    sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; axis = null; moved = false;
+    el.style.transition = 'none';
+    view.style.transition = 'none';
+  });
+  feed.addEventListener('pointermove', (e) => {
+    if (!el) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    if (!axis) {
+      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) axis = 'y';
+      else if (Math.abs(dx) > 8) axis = 'x';
+      else return;
+    }
+    if (axis === 'y') {
+      moved = true;
+      const d = Math.max(0, dy);
+      el.style.transform = 'translateY(' + d + 'px) scale(' + (1 - Math.min(d, 700) / 1800) + ')';
+      view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - d / 520) + ')';
+    } else if (axis === 'x' && feed.scrollLeft <= 2 && dx > 0) {
+      moved = true;
+      el.style.transform = 'translateX(' + dx + 'px) scale(' + (1 - Math.min(dx, 500) / 2200) + ')';
+      view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - dx / 520) + ')';
+    }
+  });
+  const end = () => {
+    if (!el) return;
+    const node = el; el = null;
+    node.style.transition = 'transform .26s cubic-bezier(.22,.61,.36,1)';
+    view.style.transition = 'background .26s ease';
+    const far = (axis === 'y' && dy > 110) || (axis === 'x' && dx > 110);
+    if (far && moved) {
+      node.style.transform = axis === 'y'
+        ? 'translateY(70vh) scale(.82)'
+        : 'translateX(90vw) scale(.82)';
+      view.style.background = 'rgba(11,8,7,.1)';
+      setTimeout(closeReels, 170);
+    } else {
+      node.style.transform = '';
+      reset();
+    }
+    setTimeout(() => { node.style.transition = ''; view.style.transition = ''; }, 300);
+    axis = null;
+  };
+  feed.addEventListener('pointerup', end);
+  feed.addEventListener('pointercancel', end);
+}
+
 function closeReels(){
   document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
-  toggleImmersive(false);
+  showControls(false);
+  clearTimeout(reelsHideTimer);
+  document.querySelectorAll('#reelsFeed .reel').forEach(r => { r.style.transform = ''; r.classList.remove('fit'); });
+  $('reelsView').style.background = '';
   $('reelsView').classList.add('hidden');
 }
 
@@ -447,7 +533,6 @@ function wire(){
   $('bgPickBtn').onclick = () => $('bgInput').click();
   $('bgInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setBackgroundFromFile(f); e.target.value = ''; };
   $('bgResetBtn').onclick = resetBackground;
-  $('reelsExpand').onclick = () => toggleImmersive(!$('reelsView').classList.contains('immersive'));
   $('backupNowBtn').onclick = runBackup;
   $('pdfBtn').onclick = exportPdf;
   $('changePassBtn').onclick = changePassword;
