@@ -148,6 +148,23 @@ function closeReels(){
   $('reelsView').classList.add('hidden');
 }
 
+/* save a built file from a real tap (iOS needs the gesture for the share sheet) */
+function saveModal(blob, filename, title, onDone){
+  modalOpen({
+    title: 'الملف جاهز',
+    bodyHtml: '<p class="note">' + bytesLabel(blob.size) + ' — دوس «احفظ الملف» وهتفتحلك نافذة المشاركة تختار منها درايف أو الملفات.</p>',
+    actions: [
+      { label: 'احفظ الملف', style: 'primary', keepOpen: true, onClick: async () => {
+          const how = await offerFile(blob, filename, title);
+          if (how === 'cancelled') { toast('اتلغت.'); return; }
+          closeModal();
+          if (onDone) onDone(how);
+      } },
+      { label: 'بعدين', style: 'ghost' }
+    ]
+  });
+}
+
 /* ---------- backup ---------- */
 const BACKUP_DAYS = 30;
 
