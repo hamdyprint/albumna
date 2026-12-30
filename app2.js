@@ -98,10 +98,13 @@ function openReels(list, startId){
   $('reelsView').classList.remove('hidden');
   showControls(true);
   const idx = Math.max(0, list.findIndex(x => x.id === startId));
-  requestAnimationFrame(() => {
-    feed.scrollLeft = idx * feed.clientWidth;
+  const goTo = () => {
+    const w = feed.clientWidth || window.innerWidth || 1;
+    feed.scrollLeft = idx * w;
     updateCounter(idx, list.length);
-  });
+  };
+  requestAnimationFrame(() => { requestAnimationFrame(goTo); });
+  setTimeout(goTo, 80);
   feed.onscroll = () => {
     const w = feed.clientWidth || 1;
     const i = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollLeft / w)));
