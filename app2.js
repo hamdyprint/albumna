@@ -272,10 +272,15 @@ function bindViewerGestures(){
     if (!active) return;
     dx = e.clientX - sx; dy = e.clientY - sy;
     const exiting = (fromLeft && dx > 0) || (fromRight && dx < 0);
-    if (exiting) {
+    const horizontal = Math.abs(dx) > Math.abs(dy);
+    if (exiting || (horizontal && dx < 0)) {
+      /* swiping left closes the viewer; the photo follows the finger */
       const d = Math.abs(dx);
       view.style.background = 'rgba(0,0,0,' + Math.max(.05, 1 - d / 520) + ')';
       place(false, dx, 0);
+    } else if (horizontal) {
+      /* swiping right does nothing at all: no movement */
+      place(false, 0, 0);
     } else {
       place(false, dx, dy);
     }
@@ -286,7 +291,13 @@ function bindViewerGestures(){
     view.style.background = '';
     if (fromLeft && dx > EXIT) { closeReels(); return; }
     if (fromRight && dx < -EXIT) { closeReels(); return; }
-    /* flipping is up and down only; left and right do nothing */
+    /* horizontal swipe: left closes the viewer, right does nothing */
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx <= -EXIT) { closeReels(); return; }
+      place(true);
+      return;
+    }
+    /* flipping is up and down only */
     if (dy <= -FLIP) goTo(reelIdx + 1);
     else if (dy >= FLIP) goTo(reelIdx - 1);
     else place(true);
