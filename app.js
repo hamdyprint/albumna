@@ -150,6 +150,18 @@ function renderTabs(){
   $('screenTitle').textContent = titles[state.tab] || 'ألبومنا';
 }
 
+function countLabel(n, kind){
+  const one = kind === 'photo' ? 'صورة واحدة' : 'فيديو واحد';
+  const two = kind === 'photo' ? 'صورتين' : 'فيديوهين';
+  const few = kind === 'photo' ? 'صور' : 'فيديوهات';
+  const many = kind === 'photo' ? 'صورة' : 'فيديو';
+  if (n === 0) return 'مفيش';
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return n + ' ' + few;
+  return n + ' ' + many;
+}
+
 function renderTimeline(){
   const wrap = $('timeline');
   const list = itemsOfKind(state.kind);
@@ -158,7 +170,7 @@ function renderTimeline(){
   $('importPhotoBtn').classList.toggle('hidden', state.kind !== 'photo');
   $('importVideoBtn').classList.toggle('hidden', state.kind !== 'video');
   const photos = itemsOfKind('photo').length, videos = itemsOfKind('video').length;
-  $('countLine').textContent = photos + ' صورة · ' + videos + ' فيديو';
+  $('countLine').textContent = countLabel(photos, 'photo') + ' · ' + countLabel(videos, 'video');
 
   let lastKey = null, grid = null;
   for (const it of list) {
@@ -172,7 +184,7 @@ function renderTimeline(){
       b.textContent = monthLabel(d.getFullYear(), d.getMonth());
       const span = document.createElement('span');
       const cnt = list.filter(x => { const xd = new Date(x.takenAt); return xd.getFullYear() === d.getFullYear() && xd.getMonth() === d.getMonth(); }).length;
-      span.textContent = cnt + (state.kind === 'photo' ? ' صورة' : ' فيديو');
+      span.textContent = countLabel(cnt, state.kind);
       head.append(b, span);
       wrap.appendChild(head);
       grid = document.createElement('div');
