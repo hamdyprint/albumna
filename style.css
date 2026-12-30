@@ -120,9 +120,9 @@ body.theme-dark .lock{background-image:
 
 /* ---------- app shell ---------- */
 .app{display:flex;flex-direction:column;min-height:100dvh;padding-bottom:104px}
-.topbar{padding:calc(10px + env(safe-area-inset-top)) 20px 8px;position:sticky;top:0;z-index:20;
-  background:linear-gradient(180deg,var(--bg) 55%,color-mix(in srgb,var(--bg) 70%, transparent));
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.topbar{padding:calc(10px + env(safe-area-inset-top)) 20px 10px;position:sticky;top:0;z-index:20;
+  background-color:var(--bg);background-image:var(--bg-glow);background-attachment:fixed;
+  border-bottom:1px solid var(--hairline)}
 .topbar-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .app-title{font-size:28px;letter-spacing:-.02em}
 .app-sub{font-size:12.5px;color:var(--muted);margin:0;letter-spacing:.04em}
