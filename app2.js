@@ -240,7 +240,6 @@ function openReels(list, startId){
   $('reelsView').classList.remove('hidden');
   place(false);
   bindViewerGestures();
-  applyAutoPan();
 }
 
 /* the feed is one long row; moving to a photo is a transform, so both axes can flip */
@@ -254,7 +253,6 @@ function goTo(i){
   const n = reelList.length;
   reelIdx = Math.min(n - 1, Math.max(0, i));
   place(true);
-  applyAutoPan();
 }
 function bindViewerGestures(){
   const feed = $('reelsFeed');
@@ -295,23 +293,6 @@ function bindViewerGestures(){
   };
   feed.addEventListener('pointerup', end);
   feed.addEventListener('pointercancel', end);
-}
-
-async function paintAutoPanBtn(){
-  const b = $('autoPanBtn');
-  if (!b) return;
-  let on = false;
-  try { on = (await metaGet('autoPan', '0')) === '1'; } catch (e) { on = false; }
-  b.textContent = 'حركة الصور في العرض: ' + (on ? 'شغالة' : 'مقفولة');
-}
-
-async function applyAutoPan(){
-  let on = false;
-  try { on = (await metaGet('autoPan', '0')) === '1'; } catch (e) { on = false; }
-  document.querySelectorAll('#reelsFeed .reel').forEach((sec, i) => {
-    const img = sec.querySelector('img');
-    if (img) img.classList.toggle('pan', on && i === reelIdx);
-  });
 }
 
 function closeReels(){
@@ -642,12 +623,6 @@ function wire(){
     applyTheme(await metaGet('theme', 'light'));
     applyBackground();
   };
-  $('autoPanBtn').onclick = async () => {
-    const on = (await metaGet('autoPan', '0')) === '1';
-    await metaSet('autoPan', on ? '0' : '1');
-    paintAutoPanBtn();
-  };
-  paintAutoPanBtn();
   $('bgPickBtn').onclick = () => $('bgInput').click();
   $('bgInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setBackgroundFromFile(f); e.target.value = ''; };
   $('bgResetBtn').onclick = resetBackground;
