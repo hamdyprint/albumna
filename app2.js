@@ -56,6 +56,8 @@ function openItemSheet(it){
     <h3>${it.kind === 'photo' ? 'صورة' : 'فيديو'}</h3>
     <p class="tiny">${esc(fullDate(it.takenAt))} · ${it.dateSource === 'exif' ? 'التاريخ من الصورة نفسها' : 'التاريخ من الموبايل'}</p>
     <p class="tiny">الحجم: ${bytesLabel(it.size || 0)}${it.kind === 'photo' && it.origSize ? ' (الأصلي ' + bytesLabel(it.origSize) + ')' : ''}</p>
+    <h3 style="margin-top:14px">التاريخ</h3>
+    <input id="sheetDate" type="date" class="pass-input" value="${new Date(it.takenAt - new Date(it.takenAt).getTimezoneOffset()*60000).toISOString().slice(0,10)}" style="text-align:center">
     <h3 style="margin-top:14px">الألبومات</h3>
     <div id="sheetChips">${albumChips}</div>
     <div class="row" style="justify-content:space-between">
@@ -75,6 +77,19 @@ function openItemSheet(it){
       renderAlbums(); renderTimeline();
     };
   });
+  const dateEl = $('sheetDate');
+  if (dateEl) dateEl.onchange = async () => {
+    const v = dateEl.value;
+    if (!v) return;
+    const old = new Date(it.takenAt);
+    const parts = v.split('-').map(Number);
+    const nd = new Date(parts[0], parts[1] - 1, parts[2], old.getHours(), old.getMinutes(), old.getSeconds());
+    it.takenAt = nd.getTime();
+    it.dateSource = 'manual';
+    await dbPut('items', it);
+    await loadData(); renderAll();
+    toast('التاريخ اتعدل.');
+  };
   $('sheetReels').onclick = () => { closeSheet(); openReels(itemsOfKind(it.kind), it.id); };
   $('sheetDel').onclick = () => {
     modalOpen({
@@ -120,6 +135,12 @@ function openReels(list, startId){
     const names = (it.albums || []).map(id => (state.albums.find(a => a.id === id) || {}).name).filter(Boolean);
     s.textContent = names.length ? names.join(' · ') : (it.kind === 'photo' ? 'صورة' : 'فيديو');
     cap.append(b, s);
+    const editBtn = document.createElement('button');
+    editBtn.textContent = '✎ الألبوم والتاريخ';
+    editBtn.style.cssText = 'margin-top:8px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);' +
+      'color:#fff;font-family:inherit;font-size:13px;padding:8px 12px;border-radius:12px';
+    editBtn.onclick = () => { document.querySelectorAll('#reelsFeed video').forEach(v => v.pause()); openItemSheet(it); };
+    cap.appendChild(editBtn);
     sec.appendChild(cap);
     feed.appendChild(sec);
   });

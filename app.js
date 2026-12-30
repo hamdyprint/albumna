@@ -183,7 +183,7 @@ function renderTimeline(){
   }
 }
 
-function cellFor(it){
+function cellFor(it, list){
   const cell = document.createElement('div');
   cell.className = 'cell';
   const img = document.createElement('img');
@@ -214,7 +214,7 @@ function cellFor(it){
     bd.textContent = (a ? a.emoji : '') + ' ' + (a ? a.name : '');
     cell.appendChild(bd);
   }
-  cell.onclick = () => openReels(state.items.filter(x => x.kind === it.kind), it.id);
+  cell.onclick = () => openReels(list || state.items.filter(x => x.kind === it.kind), it.id);
   return cell;
 }
 
@@ -257,7 +257,7 @@ function openAlbum(id){
   $('albumTitle').textContent = (a ? a.emoji + ' ' + a.name : '') + ' — ' + items.length + ' عنصر';
   const grid = $('albumGrid');
   grid.innerHTML = '';
-  items.forEach(it => grid.appendChild(cellFor(it)));
+  items.forEach(it => grid.appendChild(cellFor(it, items)));
   $('albumEmpty').classList.toggle('hidden', items.length > 0);
   $('albumsView').classList.add('hidden');
   $('albumDetailView').classList.remove('hidden');
