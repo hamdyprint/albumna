@@ -18,6 +18,144 @@ function toast(msg){
   toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
+/* ---------- folders: his own, only if he makes them ---------- */
+let emptyTextOriginal = null;
+function folderById(id){ return state.folders.find(f => f.id === id) || null; }
+function folderCount(id){ return state.items.filter(i => i.folderId === id).length; }
+
+function renderFolders(){
+  const row = $('foldersRow'), bar = $('folderBar');
+  if (!row || !bar) return;
+  const open = folderById(state.folderId);
+  row.innerHTML = '';
+  bar.innerHTML = '';
+  bar.classList.toggle('hidden', !open);
+  if (open) {
+    const back = document.createElement('button');
+    back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+    back.setAttribute('aria-label', 'رجوع');
+    back.onclick = () => { state.folderId = null; renderAll(); };
+    const name = document.createElement('div');
+    name.className = 'name';
+    name.textContent = open.name;
+    const more = document.createElement('button');
+    more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+    more.setAttribute('aria-label', 'خيارات الفولدر');
+    more.onclick = () => folderOptions(open);
+    bar.appendChild(back); bar.appendChild(name); bar.appendChild(more);
+    row.classList.add('hidden');
+  } else {
+    row.classList.remove('hidden');
+    for (const f of state.folders) {
+      const chip = document.createElement('button');
+      chip.className = 'folder-chip';
+      chip.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2.5h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+      const t = document.createElement('span');
+      t.textContent = f.name;
+      const n = document.createElement('span');
+      n.className = 'n';
+      n.textContent = folderCount(f.id);
+      chip.appendChild(t); chip.appendChild(n);
+      chip.onclick = () => { state.folderId = f.id; state.kind = 'photo'; renderAll(); };
+      row.appendChild(chip);
+    }
+  }
+  const empty = $('emptyState');
+  if (empty) {
+    const p = empty.querySelector('p');
+    if (p) {
+      if (!emptyTextOriginal) emptyTextOriginal = p.textContent;
+      p.textContent = open ? 'الفولدر ده فاضي. دوس «ضيف صور» تحط فيه صور.' : emptyTextOriginal;
+    }
+  }
+}
+
+function newFolder(){
+  modalOpen({
+    title: 'فولدر جديد',
+    bodyHtml: '<p class="tiny">اكتب اسم الفولدر اللي تحبه.</p><input id="folderNameInput" class="folder-input" type="text" maxlength="40" placeholder="مثلاً: فرحنا">',
+    actions: [
+      { label: 'اعمله', style: 'primary', onClick: async () => {
+          const el = $('folderNameInput');
+          const name = (el && el.value || '').trim();
+          if (!name) { toast('اكتب اسم الفولدر.'); return; }
+          await dbPut('albums', { id: uid(), name, createdAt: Date.now() });
+          await loadData();
+          renderAll();
+          toast('اتعمل فولدر «' + name + '».');
+      } },
+      { label: 'إلغاء', style: 'ghost' }
+    ]
+  });
+  setTimeout(() => { const el = $('folderNameInput'); if (el) el.focus(); }, 120);
+}
+
+function folderOptions(f){
+  modalOpen({
+    title: f.name,
+    bodyHtml: '<p class="tiny">' + folderCount(f.id) + ' عنصر جواه. الصور نفسها موجودة في الألبوم زي ما هي.</p>',
+    actions: [
+      { label: 'غيّر الاسم', style: 'soft', onClick: () => renameFolder(f) },
+      { label: 'امسح الفولدر', style: 'danger', onClick: () => deleteFolder(f) },
+      { label: 'رجوع', style: 'ghost' }
+    ]
+  });
+}
+
+function renameFolder(f){
+  modalOpen({
+    title: 'اسم الفولدر',
+    bodyHtml: '<input id="folderNameInput" class="folder-input" type="text" maxlength="40" value="' + esc(f.name) + '">',
+    actions: [
+      { label: 'احفظ', style: 'primary', onClick: async () => {
+          const el = $('folderNameInput');
+          const name = (el && el.value || '').trim();
+          if (!name) { toast('اكتب اسم الفولدر.'); return; }
+          await dbPut('albums', Object.assign({}, f, { name }));
+          await loadData();
+          renderAll();
+          toast('اتغير الاسم.');
+      } },
+      { label: 'إلغاء', style: 'ghost' }
+    ]
+  });
+  setTimeout(() => { const el = $('folderNameInput'); if (el) { el.focus(); el.select(); } }, 120);
+}
+
+function deleteFolder(f){
+  modalOpen({
+    title: 'تمسح فولدر «' + f.name + '»؟',
+    bodyHtml: '<p class="tiny">الفولدر بس هو اللي بيتشال. الصور والفيديوهات اللي جواه تفضل في الألبوم.</p>',
+    actions: [
+      { label: 'امسح الفولدر', style: 'danger', onClick: async () => {
+          await dbDel('albums', f.id);
+          const inside = state.items.filter(i => i.folderId === f.id);
+          for (const it of inside) await dbPut('items', Object.assign({}, it, { folderId: null }));
+          state.folderId = null;
+          await loadData();
+          renderAll();
+          toast('اتمسح الفولدر، والصور فضلت.');
+      } },
+      { label: 'لا', style: 'ghost' }
+    ]
+  });
+}
+
+function putInFolder(it){
+  const choices = state.folders.map(f => ({
+    label: f.name, style: 'soft', onClick: async () => {
+      await dbPut('items', Object.assign({}, it, { folderId: f.id }));
+      await loadData(); renderAll(); toast('اتحط في «' + f.name + '».');
+    }
+  }));
+  if (it.folderId) choices.unshift({ label: 'شيله من الفولدر', style: 'soft', onClick: async () => {
+    await dbPut('items', Object.assign({}, it, { folderId: null }));
+    await loadData(); renderAll(); toast('اتشال من الفولدر.');
+  } });
+  choices.push({ label: 'إلغاء', style: 'ghost' });
+  modalOpen({ title: 'تحطه في فولدر', bodyHtml: '<p class="tiny">اختار الفولدر.</p>', actions: choices });
+}
+
 /* ---------- modal ---------- */
 let modalLocked = false;
 function modalOpen({ title, bodyHtml, actions, locked }){
@@ -60,6 +198,7 @@ function openDeleteModal(it){
     title: it.kind === 'photo' ? 'تمسح الصورة دي؟' : 'تمسح الفيديو ده؟',
     bodyHtml: '<p class="note">هتتشال من الألبوم خالص. لو عندك نسخة احتياطية قديمة، فيها نسخة منها.</p>',
     actions: [
+      ...(state.folders.length ? [{ label: 'حطه في فولدر', style: 'soft', onClick: () => putInFolder(it) }] : []),
       { label: 'امسح', style: 'danger', onClick: async () => {
           await dbDel('items', it.id);
           await loadData(); renderAll(); toast('اتمسحت.');
@@ -518,7 +657,8 @@ function wire(){
   $('importVideoBtn').onclick = () => $('videoInput').click();
   $('photoInput').onchange = (e) => { const f = e.target.files; if (f && f.length) importPhotos(f); e.target.value = ''; };
   $('videoInput').onchange = (e) => { const f = e.target.files; if (f && f.length) importVideos(f); e.target.value = ''; };
-  $('reelsBtn').onclick = () => openReels(itemsOfKind(state.kind), null);
+  $('reelsBtn').onclick = () => openReels(listForView(), null);
+  $('newFolderBtn').onclick = newFolder;
   $('reelsClose').onclick = closeReels;
 
   $('themeBtn').onclick = async () => {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>الألبوم</title>
 <meta name="theme-color" content="#fff1e8">
-<link rel="manifest" href="manifest.webmanifest?v=30">
+<link rel="manifest" href="manifest.webmanifest?v=31">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -23,7 +23,7 @@
 <meta name="twitter:title" content="الألبوم — أجمل ذكريات العمر">
 <meta name="twitter:description" content="ألبومنا الخاص، الصور والفيديوهات على الموبايل بس.">
 <meta name="twitter:image" content="https://hamdyprint.github.io/our-album-hs/icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body class="theme-light">
 <div id="bgLayer" class="bg-layer hidden" aria-hidden="true"></div>
@@ -39,6 +39,7 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="15.6" rx="3.6"/><path d="M3.4 9.9h17.2"/><path d="M8 3.4v3.3M16 3.4v3.3"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5l-1.05-.95C6.35 15.4 3.6 12.85 3.6 9.7A4.7 4.7 0 0 1 12 6.9a4.7 4.7 0 0 1 8.4 2.8c0 3.15-2.75 5.7-7.35 9.85z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2.5h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
     <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9.2 4.6H4.6v4.6M14.8 4.6h4.6v4.6M9.2 19.4H4.6v-4.6M14.8 19.4h4.6v-4.6"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.1s6.4-5.8 6.4-10.4a6.4 6.4 0 0 0-12.8 0c0 4.6 6.4 10.4 6.4 10.4z"/><circle cx="12" cy="10.4" r="2.4"/></symbol>
   </defs>
@@ -104,9 +105,12 @@
         <button id="importPhotoBtn" class="btn primary"><svg class="bi"><use href="#i-plus"/></svg>ضيف صور</button>
         <button id="importVideoBtn" class="btn primary hidden"><svg class="bi"><use href="#i-plus"/></svg>ضيف فيديوهات</button>
         <button id="reelsBtn" class="btn outline"><svg class="bi"><use href="#i-play"/></svg>ريلز</button>
+        <button id="newFolderBtn" class="btn outline"><svg class="bi"><use href="#i-folder"/></svg>فولدر</button>
       </div>
       <div id="countLine" class="count-line"></div>
       <button id="backupChip" class="backup-chip hidden"></button>
+      <div id="folderBar" class="folder-bar hidden"></div>
+      <div id="foldersRow" class="folders"></div>
       <div id="timeline"></div>
       <div id="emptyState" class="empty hidden">
         <svg class="empty-mark"><use href="#i-heart"/></svg>
@@ -208,8 +212,8 @@
 <input id="videoInput" type="file" accept="video/*" multiple class="hidden">
 <a id="downloadLink" class="hidden"></a>
 
-<script src="libs.js?v=30"></script>
-<script src="app.js?v=30"></script>
-<script src="app2.js?v=30"></script>
+<script src="libs.js?v=31"></script>
+<script src="app.js?v=31"></script>
+<script src="app2.js?v=31"></script>
 </body>
 </html>

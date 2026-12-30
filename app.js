@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   items: [],
+  folders: [],
+  folderId: null,
   kind: 'photo',
   tab: 'lib',
   locked: true,
@@ -124,6 +126,15 @@ async function loadData(){
   const items = await dbAll('items');
   items.sort((a, b) => b.takenAt - a.takenAt);
   state.items = items;
+  try { state.folders = (await dbAll('albums')).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); }
+  catch (e) { state.folders = []; }
+  if (state.folderId && !state.folders.some(f => f.id === state.folderId)) state.folderId = null;
+}
+
+/* the gallery shows everything unless he has opened one of his own folders */
+function listForView(){
+  const list = itemsOfKind(state.kind);
+  return state.folderId ? list.filter(i => i.folderId === state.folderId) : list;
 }
 
 function itemsOfKind(kind){
@@ -170,7 +181,8 @@ function itemLabel(n){
 
 function renderTimeline(){
   const wrap = $('timeline');
-  const list = itemsOfKind(state.kind);
+  const list = listForView();
+  renderFolders();
   wrap.innerHTML = '';
   $('emptyState').classList.toggle('hidden', list.length > 0);
   $('importPhotoBtn').classList.toggle('hidden', state.kind !== 'photo');
@@ -291,7 +303,7 @@ async function importPhotos(files){
         blob: c.blob, thumb: c.thumb, w: c.w, h: c.h,
         origW: c.origW, origH: c.origH,
         origSize: f.size, size: c.blob.size,
-        createdAt: Date.now(), name: f.name || ''
+        createdAt: Date.now(), name: f.name || '', folderId: state.folderId || null
       });
       ok++;
     } catch (e) { failed++; }
@@ -350,7 +362,7 @@ async function importVideos(files){
         dateSource: 'file',
         blob: f, poster, w: 0, h: 0,
         origSize: f.size, size: f.size,
-        createdAt: Date.now(), name: f.name || '', mime: f.type
+        createdAt: Date.now(), name: f.name || '', folderId: state.folderId || null, mime: f.type
       });
       ok++;
     } catch (e) { failed++; }
