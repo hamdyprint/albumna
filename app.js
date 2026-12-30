@@ -134,6 +134,7 @@ function renderAll(){
   renderTimeline();
   renderStorage();
   renderBackupLine();
+  renderBackupChip();
   renderTabs();
 }
 
@@ -285,7 +286,10 @@ async function importPhotos(files){
   await loadData();
   renderAll();
   if (ok) toast('تم ضيف ' + ok + ' صورة.');
-  if (failed) modalInfo('فيه ' + failed + ' صورة مش اتقدرت تتقرا (صيغة مش مدعومة على المتصفح).');
+  const notes = [];
+  if (failed) notes.push(failed + ' صورة مش اتقدرت تتقرا (صيغة مش مدعومة على المتصفح).');
+  if (notes.length) modalInfo(notes.join(' '), null, () => backupAfterImport(ok));
+  else backupAfterImport(ok);
 }
 
 async function videoPoster(file){
@@ -344,5 +348,6 @@ async function importVideos(files){
   const notes = [];
   if (skipped) notes.push(skipped + ' فيديو أكبر من ٣٠٠ ميجا واتخطى، عشان مياكلش مساحة الموبايل.');
   if (failed) notes.push(failed + ' فيديو مش اتقدر يتحفظ.');
-  if (notes.length) modalInfo(notes.join(' '));
+  if (notes.length) modalInfo(notes.join(' '), null, () => backupAfterImport(ok));
+  else backupAfterImport(ok);
 }

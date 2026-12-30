@@ -19,7 +19,9 @@ function toast(msg){
 }
 
 /* ---------- modal ---------- */
-function modalOpen({ title, bodyHtml, actions }){
+let modalLocked = false;
+function modalOpen({ title, bodyHtml, actions, locked }){
+  modalLocked = !!locked;
   $('modalTitle').textContent = title || '';
   $('modalBody').innerHTML = bodyHtml || '';
   const wrap = $('modalActions');
@@ -33,9 +35,13 @@ function modalOpen({ title, bodyHtml, actions }){
   });
   $('modal').classList.remove('hidden');
 }
-function closeModal(){ $('modal').classList.add('hidden'); }
-function modalInfo(text, title){
-  modalOpen({ title: title || 'خلي بالك', bodyHtml: '<p class="tiny">' + esc(text) + '</p>', actions: [{ label: 'تمام', style: 'primary' }] });
+function closeModal(){ modalLocked = false; $('modal').classList.add('hidden'); }
+function modalInfo(text, title, onDone){
+  modalOpen({
+    title: title || 'خلي بالك',
+    bodyHtml: '<p class="tiny">' + esc(text) + '</p>',
+    actions: [{ label: 'تمام', style: 'primary', onClick: onDone || null }]
+  });
 }
 function esc(s){
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -208,21 +214,35 @@ function closeReels(){
   $('reelsView').classList.add('hidden');
 }
 
-/* save a built file from a real tap (iOS needs the gesture for the share sheet) */
-function saveModal(blob, filename, title, onDone){
-  modalOpen({
-    title: 'الملف جاهز',
-    bodyHtml: '<p class="note">' + bytesLabel(blob.size) + ' — دوس «احفظ الملف» وهتفتحلك نافذة المشاركة تختار منها درايف أو الملفات.</p>',
-    actions: [
-      { label: 'احفظ الملف', style: 'primary', keepOpen: true, onClick: async () => {
-          const how = await offerFile(blob, filename, title);
-          if (how === 'cancelled') { toast('اتلغت.'); return; }
-          closeModal();
-          if (onDone) onDone(how);
-      } },
-      { label: 'بعدين', style: 'ghost' }
-    ]
-  });
+/* save a built file from a real tap (iOS needs the gesture for the share sheet).
+   critical = the backup: it can only be left by saying, in so many words, that nothing was saved. */
+function saveModal(blob, filename, title, onDone, critical){
+  const body = '<p class="note" id="saveBody">' + bytesLabel(blob.size) +
+    ' — دوس «احفظ الملف» وهتفتحلك نافذة المشاركة تختار منها درايف أو الملفات.</p>';
+  const actions = [
+    { label: 'احفظ الملف', style: 'primary', keepOpen: true, onClick: async () => {
+        let how = 'cancelled';
+        try { how = await offerFile(blob, filename, title); }
+        catch (e) { how = 'cancelled'; }
+        if (how === 'cancelled') {
+          const b = $('saveBody');
+          if (b) b.textContent = 'الملف ما اتحفظش. النسخة دي لسه مش على درايف. دوس «احفظ الملف» تاني لو عايزها.';
+          toast('الملف ما اتحفظش.');
+          return;
+        }
+        closeModal();
+        if (onDone) onDone(how);
+    } }
+  ];
+  if (critical) {
+    actions.push({ label: 'مش دلوقتي', style: 'ghost', onClick: () => {
+      modalInfo('تمام، بس اعرف إن مفيش نسخة اتحفظت دلوقتي. آخر نسخة عندك هي اللي هتفضل، والشاشة الرئيسية بتقولك آخر نسخة كانت امتى.',
+        'مفيش حاجة اتحفظت');
+    } });
+  } else {
+    actions.push({ label: 'بعدين', style: 'ghost' });
+  }
+  modalOpen({ title: 'الملف جاهز', bodyHtml: body, actions, locked: !!critical });
 }
 
 /* ---------- backup ---------- */
@@ -239,24 +259,64 @@ async function renderBackupLine(){
   if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات، ومعاه ملف بيانات فيه تاريخ كل صورة وفيديو.';
 }
 
+/* the backup is offered after every import batch, not on a monthly clock */
+function backupAfterImport(added){
+  if (!added) return;
+  setTimeout(() => {
+    if (state.locked) return;
+    const bytes = state.items.reduce((a, i) => a + (i.size || 0), 0);
+    modalOpen({
+      title: 'خد نسخة من اللي ضفته',
+      bodyHtml: '<p class="tiny">ضفت ' + added + '. عايز أجهزلك نسخة واحدة فيها كل حاجتكم (' +
+        bytesLabel(bytes) + ') تحفظها في درايف أو الملفات؟</p>' +
+        '<p class="tiny">دي الحاجة الوحيدة اللي بتطلع من الموبايل، وانت اللي بتختار تحفظها فين.</p>',
+      actions: [
+        { label: 'اعمل النسخة', style: 'primary', onClick: () => runBackup() },
+        { label: 'مش دلوقتي', style: 'ghost', onClick: () => {
+            toast('مفيش نسخة اتحفظت.');
+          } }
+      ]
+    });
+  }, 800);
+}
+
+/* on open: only nags when there has never been a backup at all */
 function maybeAutoBackup(){
   (async () => {
     const last = await metaGet('lastBackupAt', 0);
-    const age = Date.now() - last;
-    if (last && age < BACKUP_DAYS * 24 * 3600 * 1000) return;
+    if (last) return;
     if (!state.items.length) return;
     const bytes = state.items.reduce((a, i) => a + (i.size || 0), 0);
     modalOpen({
-      title: 'وقت النسخة الاحتياطية',
-      bodyHtml: '<p class="tiny">فوت ' + (last ? Math.floor(age / 86400000) + ' يوم' : 'وقت') + ' على آخر نسخة. ' +
-        'هجهزلك ملف واحد فيه كل حاجتكم (' + bytesLabel(bytes) + ') وتختار تحفظه في درايف أو الملفات.</p>' +
+      title: 'لسه مفيش نسخة احتياطية',
+      bodyHtml: '<p class="tiny">عندك ' + itemLabel(state.items.length) + ' بحجم ' + bytesLabel(bytes) +
+        ' ومحصلش نسخة ولا مرة. هجهزلك ملف واحد فيه كل حاجتكم وتختار تحفظه في درايف أو الملفات.</p>' +
         '<p class="tiny">مفيش حاجة بتترفع لوحدها على النت. الملف بيتعمل على الموبايل وانت اللي بتختار فين يروح.</p>',
       actions: [
         { label: 'اعمل النسخة دلوقتي', style: 'primary', onClick: () => runBackup() },
-        { label: 'بعدين', style: 'ghost' }
+        { label: 'مش دلوقتي', style: 'ghost' }
       ]
     });
   })();
+}
+
+/* the last-backup line on the main screen: a stale one is visible at a glance */
+async function renderBackupChip(){
+  const chip = $('backupChip');
+  if (!chip) return;
+  const n = state.items.length;
+  chip.classList.toggle('hidden', n === 0);
+  if (!n) return;
+  const last = await metaGet('lastBackupAt', 0);
+  const newest = state.items.reduce((a, i) => Math.max(a, i.createdAt || 0), 0);
+  if (!last) {
+    chip.textContent = 'مفيش نسخة احتياطية لسه · دوس هنا';
+    chip.classList.add('warn');
+    return;
+  }
+  const stale = newest > last;
+  chip.classList.toggle('warn', stale);
+  chip.textContent = 'آخر نسخة: ' + fullDate(last) + (stale ? ' · في حاجات جديدة مش في النسخة' : '');
 }
 
 async function runBackup(){
@@ -297,8 +357,9 @@ async function runBackup(){
     saveModal(zip, fname, 'نسخة الألبوم', async (how) => {
       await metaSet('lastBackupAt', Date.now());
       renderBackupLine();
+      renderBackupChip();
       toast(how === 'shared' ? 'تم. الملف اتحفظ.' : 'تم. الملف نزل في التنزيلات.');
-    });
+    }, true);
   } catch (e) {
     hideProgress();
     modalInfo('النسخة ماحصلتش: ' + (e && e.message ? e.message : 'خطأ غير متوقع') + '. جرّب تاني، ولو الفيديو كتير ممكن المساحة تكون قليلة.');
@@ -422,8 +483,9 @@ function wire(){
   $('changeWordBtn').onclick = changeRecovery;
   $('deleteAllBtn').onclick = deleteAll;
 
+  $('backupChip').onclick = () => { state.tab = 'backup'; renderTabs(); renderBackupLine(); };
   $('sheet').onclick = (e) => { if (e.target.id === 'sheet') closeSheet(); };
-  $('modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };
+  $('modal').onclick = (e) => { if (e.target.id === 'modal' && !modalLocked) closeModal(); };
 }
 
 /* ---------- boot ---------- */

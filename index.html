@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>الألبوم</title>
 <meta name="theme-color" content="#faf5ee">
-<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="manifest" href="manifest.webmanifest?v=14">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="الألبوم">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="theme-light">
 
@@ -91,6 +91,7 @@
         <button id="reelsBtn" class="btn outline"><svg class="bi"><use href="#i-play"/></svg>ريلز</button>
       </div>
       <div id="countLine" class="count-line"></div>
+      <button id="backupChip" class="backup-chip hidden"></button>
       <div id="timeline"></div>
       <div id="emptyState" class="empty hidden">
         <svg class="empty-mark"><use href="#i-heart"/></svg>
@@ -103,7 +104,7 @@
       <div class="card">
         <h3>النسخة الاحتياطية</h3>
         <p class="note" id="lastBackupLine">لسه محصلش نسخة.</p>
-        <p class="note">لما تفتح الألبوم ويفوت أكتر من ٣٠ يوم على آخر نسخة، بيجهزلك نسخة لوحده ويسألك تحفظها فين. النسخة ملف واحد فيه كل الصور والفيديوهات والتواريخ.</p>
+        <p class="note">كل مرة تضيف صور أو فيديوهات، بيسألك يعمل نسخة جديدة تحفظها في درايف أو الملفات. النسخة ملف واحد فيه كل الصور والفيديوهات والتواريخ.</p>
         <button id="backupNowBtn" class="btn primary wide">اعمل نسخة دلوقتي</button>
         <p class="note" id="backupInfo"></p>
       </div>
@@ -186,8 +187,8 @@
 <input id="videoInput" type="file" accept="video/*" multiple class="hidden">
 <a id="downloadLink" class="hidden"></a>
 
-<script src="libs.js?v=13"></script>
-<script src="app.js?v=13"></script>
-<script src="app2.js?v=13"></script>
+<script src="libs.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="app2.js?v=14"></script>
 </body>
 </html>
