@@ -146,9 +146,14 @@ function openReels(list, startId){
   });
   $('reelsView').classList.remove('hidden');
   const idx = Math.max(0, list.findIndex(x => x.id === startId));
-  requestAnimationFrame(() => { feed.scrollTop = idx * feed.clientHeight; updateCounter(idx, list.length); });
+  requestAnimationFrame(() => {
+    const el = feed.children[idx];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' });
+    updateCounter(idx, list.length);
+  });
   feed.onscroll = () => {
-    const i = Math.round(feed.scrollTop / feed.clientHeight);
+    const h = (feed.children[0] && feed.children[0].offsetHeight) || feed.clientHeight;
+    const i = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollTop / h)));
     updateCounter(i, list.length);
     document.querySelectorAll('#reelsFeed video').forEach((v, vi) => { if (vi !== i) v.pause(); });
   };
