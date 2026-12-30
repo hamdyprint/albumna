@@ -189,7 +189,9 @@ function renderTimeline(){
   $('importVideoBtn').classList.toggle('hidden', state.kind !== 'video');
   const photos = itemsOfKind('photo').length, videos = itemsOfKind('video').length;
   const line = $('countLine');
-  line.textContent = countLabel(photos, 'photo') + ' · ' + countLabel(videos, 'video');
+  line.textContent = state.folderId
+    ? itemLabel(list.length)
+    : countLabel(photos, 'photo') + ' · ' + countLabel(videos, 'video');
   line.classList.toggle('hidden', list.length === 0);
   if (!list.length) return;
   const grid = document.createElement('div');
