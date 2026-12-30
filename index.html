@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ألبومنا</title>
+<meta name="theme-color" content="#2a1420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ألبومنا">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== LOCK / SETUP ===== -->
+<section id="lockScreen" class="screen lock">
+  <div class="lock-heart">&#10084;</div>
+  <h1 class="brand">ألبومنا</h1>
+  <p class="brand-sub" id="lockSub">صورنا.. بينا إحنا الاتنين بس</p>
+
+  <div id="loginBox" class="lock-box hidden">
+    <input id="passInput" type="password" inputmode="text" autocomplete="current-password" placeholder="الباسورد" class="pass-input">
+    <button id="unlockBtn" class="btn primary wide">افتح</button>
+    <button id="forgotBtn" class="btn ghost wide">نسيت الباسورد؟</button>
+    <p class="err" id="loginErr"></p>
+  </div>
+
+  <div id="setupBox" class="lock-box hidden">
+    <p class="setup-lead">أول مرة تفتح التطبيق. اختار باسورد ليكوا.</p>
+    <input id="newPass1" type="password" placeholder="الباسورد الجديد" class="pass-input">
+    <input id="newPass2" type="password" placeholder="اكتبه تاني" class="pass-input">
+    <input id="recoveryWord" type="text" placeholder="كلمة استعادة (كلمة تعرفها انت بس)" class="pass-input">
+    <button id="setupBtn" class="btn primary wide">تم</button>
+    <p class="err" id="setupErr"></p>
+    <p class="tiny">كلمة الاستعادة هي الطريقة الوحيدة لو نسيت الباسورد. متكتبش حاجة سهلة.</p>
+  </div>
+
+  <div id="resetBox" class="lock-box hidden">
+    <p class="setup-lead">اكتب كلمة الاستعادة وبعدها تحط باسورد جديد.</p>
+    <input id="resetWord" type="text" placeholder="كلمة الاستعادة" class="pass-input">
+    <input id="resetPass1" type="password" placeholder="الباسورد الجديد" class="pass-input">
+    <button id="resetBtn" class="btn primary wide">غيّر الباسورد</button>
+    <button id="resetBack" class="btn ghost wide">رجوع</button>
+    <p class="err" id="resetErr"></p>
+  </div>
+</section>
+
+<!-- ===== APP ===== -->
+<section id="appScreen" class="screen app hidden">
+  <header class="topbar">
+    <div class="topbar-row">
+      <h2 id="screenTitle">صورنا</h2>
+      <button id="lockNowBtn" class="icon-btn" title="اقفل">&lrm;&#128274;</button>
+    </div>
+    <div class="seg" id="kindSeg">
+      <button data-kind="photo" class="seg-btn active">صور</button>
+      <button data-kind="video" class="seg-btn">فيديوهات</button>
+    </div>
+  </header>
+
+  <div id="storageBanner" class="banner hidden"></div>
+
+  <main id="mainArea">
+    <!-- library -->
+    <div id="libView">
+      <div class="toolbar">
+        <button id="importPhotoBtn" class="btn primary">&#10133; ضيف صور</button>
+        <button id="importVideoBtn" class="btn primary hidden">&#10133; ضيف فيديوهات</button>
+        <button id="reelsBtn" class="btn soft">&#9654; ريلز</button>
+      </div>
+      <div id="countLine" class="count-line"></div>
+      <div id="timeline"></div>
+      <div id="emptyState" class="empty hidden">
+        <div class="empty-heart">&#10084;</div>
+        <p>لسه مفيش حاجة هنا.</p>
+        <p class="tiny">دوس «ضيف» واختار من صور الموبايل. الحاجات دي بتتخزن على الموبايل بس.</p>
+      </div>
+    </div>
+
+    <!-- albums -->
+    <div id="albumsView" class="hidden">
+      <div class="toolbar">
+        <button id="newAlbumBtn" class="btn primary">&#10133; ألبوم جديد</button>
+      </div>
+      <div id="albumList" class="album-list"></div>
+    </div>
+
+    <!-- album detail -->
+    <div id="albumDetailView" class="hidden">
+      <button class="btn ghost back-btn" id="albumBackBtn">&rsaquo; رجوع للألبومات</button>
+      <h3 id="albumTitle" class="album-title"></h3>
+      <div id="albumGrid" class="grid"></div>
+      <p id="albumEmpty" class="tiny hidden">مفيش حاجة في الألبوم ده لسه. افتح أي صورة واختار الألبوم بتاعها.</p>
+    </div>
+
+    <!-- backup -->
+    <div id="backupView" class="hidden">
+      <div class="card">
+        <h3>النسخة الاحتياطية</h3>
+        <p class="tiny" id="lastBackupLine">لسه محصلش نسخة.</p>
+        <p class="tiny">لما تفتح التطبيق ويفوت أكتر من ٣٠ يوم على آخر نسخة، التطبيق يعمل نسخة لوحده ويسألك تحفظها فين. النسخة ملف واحد فيه كل الصور والفيديوهات والتواريخ.</p>
+        <button id="backupNowBtn" class="btn primary wide">اعمل نسخة دلوقتي</button>
+        <p class="tiny" id="backupInfo"></p>
+      </div>
+      <div class="card warn">
+        <h3>خلي بالك</h3>
+        <p class="tiny">الصور والفيديوهات على الموبايل بس. لو مسحت التطبيق من الشاشة الرئيسية أو مسحت بيانات المتصفح، ممكن تضيع. النسخة الاحتياطية هي الأمان، فخليها في درايف أو الملفات.</p>
+      </div>
+    </div>
+
+    <!-- settings -->
+    <div id="settingsView" class="hidden">
+      <div class="card">
+        <h3>الخزنة والمساحة</h3>
+        <p class="tiny" id="storageLine">—</p>
+        <div class="meter"><div id="storageMeter" class="meter-fill"></div></div>
+        <p class="tiny" id="storageHint"></p>
+      </div>
+      <div class="card">
+        <h3>الباسورد</h3>
+        <p class="tiny">الباسورد ده قفل على الموبايل بس، مش تشفير لنسخة على سيرفر. مفيش حاجة بتترفع لأي مكان.</p>
+        <button id="changePassBtn" class="btn soft wide">تغيير الباسورد</button>
+        <button id="changeWordBtn" class="btn ghost wide">تغيير كلمة الاستعادة</button>
+      </div>
+      <div class="card">
+        <h3>تصدير PDF</h3>
+        <p class="tiny">كل الصور في ملف PDF واحد، كل صورة في صفحة، والتاريخ تحت كل صورة.</p>
+        <button id="pdfBtn" class="btn primary wide">اعمل PDF لكل الصور</button>
+        <p class="tiny" id="pdfInfo"></p>
+      </div>
+      <div class="card">
+        <h3>حاجات تانية</h3>
+        <p class="tiny">الجودة: الصور بتتصغر لأطول ضلع ١٦٠٠ بكسل وبجودة JPEG ‏٨٢٪، والفيديو بيتخزن زي ما هو.</p>
+        <button id="deleteAllBtn" class="btn danger wide">مسح كل حاجة</button>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="lib" class="tab active"><span class="ti">&#127968;</span><span>الرئيسية</span></button>
+    <button data-tab="albums" class="tab"><span class="ti">&#128218;</span><span>ألبومات</span></button>
+    <button data-tab="backup" class="tab"><span class="ti">&#9729;</span><span>النسخ</span></button>
+    <button data-tab="settings" class="tab"><span class="ti">&#9881;</span><span>إعدادات</span></button>
+  </nav>
+</section>
+
+<!-- ===== REELS VIEWER ===== -->
+<section id="reelsView" class="screen reels hidden">
+  <button id="reelsClose" class="reels-close">&times;</button>
+  <div id="reelsFeed" class="reels-feed"></div>
+  <div id="reelsCounter" class="reels-counter"></div>
+</section>
+
+<!-- ===== ITEM SHEET ===== -->
+<div id="sheet" class="sheet hidden">
+  <div class="sheet-inner">
+    <div class="sheet-grab"></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div id="modal" class="modal hidden">
+  <div class="modal-inner">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div id="modalActions" class="modal-actions"></div>
+  </div>
+</div>
+
+<!-- ===== PROGRESS ===== -->
+<div id="progress" class="progress hidden">
+  <div class="progress-inner">
+    <p id="progressLabel">شغال...</p>
+    <div class="meter"><div id="progressBar" class="meter-fill" style="width:0%"></div></div>
+    <p class="tiny" id="progressSub"></p>
+  </div>
+</div>
+
+<input id="photoInput" type="file" accept="image/*" multiple class="hidden">
+<input id="videoInput" type="file" accept="video/*" multiple class="hidden">
+<a id="downloadLink" class="hidden"></a>
+
+<script src="libs.js"></script>
+<script src="app.js"></script>
+<script src="app2.js"></script>
+</body>
+</html>
