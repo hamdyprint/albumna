@@ -176,7 +176,7 @@ async function renderBackupLine(){
     ? 'آخر نسخة: ' + fullDate(last) + ' · عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes)
     : 'لسه محصلش نسخة. عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes);
   if ($('lastBackupLine')) $('lastBackupLine').textContent = line;
-  if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات وملف بيانات بالتواريخ والألبومات.';
+  if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات، ومعاه ملف بيانات فيه تاريخ كل صورة وفيديو.';
 }
 
 function maybeAutoBackup(){
@@ -223,7 +223,7 @@ async function runBackup(){
       if (i % 3 === 0) await new Promise(r => setTimeout(r, 0));
     }
     const meta = {
-      app: 'ألبومنا', version: 1, createdAt: new Date().toISOString(),
+      app: 'الألبوم', version: 1, createdAt: new Date().toISOString(),
       photos: index.filter(x => x.kind === 'photo').length,
       videos: index.filter(x => x.kind === 'video').length,
       items: index
@@ -234,7 +234,7 @@ async function runBackup(){
     const d = new Date();
     const fname = 'album-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.zip';
     hideProgress();
-    saveModal(zip, fname, 'نسخة ألبومنا', async (how) => {
+    saveModal(zip, fname, 'نسخة الألبوم', async (how) => {
       await metaSet('lastBackupAt', Date.now());
       renderBackupLine();
       toast(how === 'shared' ? 'تم. الملف اتحفظ.' : 'تم. الملف نزل في التنزيلات.');
@@ -259,7 +259,7 @@ async function exportPdf(){
     hideProgress();
     const d = new Date();
     const fname = 'album-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.pdf';
-    saveModal(blob, fname, 'PDF ألبومنا', () => {
+    saveModal(blob, fname, 'PDF الألبوم', () => {
       if ($('pdfInfo')) $('pdfInfo').textContent = 'آخر PDF: ' + photos.length + ' صورة · ' + bytesLabel(blob.size);
       toast('تم الـ PDF (' + bytesLabel(blob.size) + ').');
     });
@@ -309,7 +309,7 @@ function changeRecovery(){
 function deleteAll(){
   modalOpen({
     title: 'تمسح كل حاجة؟',
-    bodyHtml: '<p class="tiny">كل الصور والفيديوهات والألبومات هتتشال من التطبيق. مفيش رجوع إلا من نسخة احتياطية عندك.</p>',
+    bodyHtml: '<p class="note">كل الصور والفيديوهات هتتشال من التطبيق. مفيش رجوع إلا من نسخة احتياطية عندك.</p>',
     actions: [
       { label: 'امسح كل حاجة', style: 'danger', onClick: async () => {
         await dbClear('items'); await metaSet('lastBackupAt', 0);
