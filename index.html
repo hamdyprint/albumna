@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>الألبوم</title>
 <meta name="theme-color" content="#fff1e8">
-<link rel="manifest" href="manifest.webmanifest?v=33">
+<link rel="manifest" href="manifest.webmanifest?v=34">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -23,7 +23,7 @@
 <meta name="twitter:title" content="الألبوم — أجمل ذكريات العمر">
 <meta name="twitter:description" content="ألبومنا الخاص، الصور والفيديوهات على الموبايل بس.">
 <meta name="twitter:image" content="https://hamdyprint.github.io/our-album-hs/icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body class="theme-light">
 <div id="bgLayer" class="bg-layer hidden" aria-hidden="true"></div>
@@ -156,6 +156,7 @@
         <h3>الشكل</h3>
         <p class="note">تقدر تبدّل بين الفاتح والغامق في أي وقت.</p>
         <button id="themeBtn" class="btn outline wide">الشكل: فاتح</button>
+        <button id="autoPanBtn" class="btn outline wide" style="margin-top:8px">حركة الصور في العرض: مقفولة</button>
         <h3 style="margin-top:18px">الخلفية</h3>
         <p class="note">تقدر تحط صورة من صورك خلفية للتطبيق، وتغيّرها وقت ما تحب.</p>
         <button id="bgPickBtn" class="btn primary wide">اختار خلفية من صورك</button>
@@ -182,6 +183,7 @@
   <button id="reelsClose" class="reels-close" aria-label="قفل"><svg><use href="#i-close"/></svg></button>
   <div id="reelsFeed" class="reels-feed"></div>
   <div id="reelsEdge" class="reels-edge" aria-hidden="true"></div>
+  <div id="reelsEdgeR" class="reels-edge right" aria-hidden="true"></div>
   <div id="reelsCounter" class="reels-counter"></div>
 </section>
 
@@ -212,8 +214,8 @@
 <input id="videoInput" type="file" accept="video/*" multiple class="hidden">
 <a id="downloadLink" class="hidden"></a>
 
-<script src="libs.js?v=33"></script>
-<script src="app.js?v=33"></script>
-<script src="app2.js?v=33"></script>
+<script src="libs.js?v=34"></script>
+<script src="app.js?v=34"></script>
+<script src="app2.js?v=34"></script>
 </body>
 </html>

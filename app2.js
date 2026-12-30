@@ -208,11 +208,14 @@ function openDeleteModal(it){
   });
 }
 
-/* ---------- reels ---------- */
+/* ---------- viewer: the whole photo, on a screen that holds nothing else ---------- */
+let reelList = [], reelIdx = 0;
+
 function openReels(list, startId){
   if (!list || !list.length) return;
   const feed = $('reelsFeed');
   feed.innerHTML = '';
+  reelList = list;
   list.forEach(it => {
     const sec = document.createElement('section');
     sec.className = 'reel';
@@ -231,115 +234,94 @@ function openReels(list, startId){
       if (it.poster) v.poster = URL.createObjectURL(it.poster);
       sec.appendChild(v);
     }
-    bindReelTap(sec);
     feed.appendChild(sec);
   });
+  reelIdx = Math.max(0, list.findIndex(x => x.id === startId));
   $('reelsView').classList.remove('hidden');
-  showControls(true);
-  const idx = Math.max(0, list.findIndex(x => x.id === startId));
-  const goTo = () => {
-    const w = feed.clientWidth || window.innerWidth || 1;
-    feed.scrollLeft = idx * w;
-    updateCounter(idx, list.length);
-  };
-  requestAnimationFrame(() => { requestAnimationFrame(goTo); });
-  setTimeout(goTo, 80);
-  feed.onscroll = () => {
-    const w = feed.clientWidth || 1;
-    const i = Math.min(list.length - 1, Math.max(0, Math.round(Math.abs(feed.scrollLeft) / w)));
-    updateCounter(i, list.length);
-    document.querySelectorAll('#reelsFeed video').forEach((v, vi) => { if (vi !== i) v.pause(); });
-  };
-  bindReelDrag();
+  place(false);
+  bindViewerGestures();
+  applyAutoPan();
 }
-function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + n; }
 
-/* the photo is the screen. one tap brings the close button and counter back for a moment,
-   a double tap switches between filling the screen and showing the whole photo */
-let reelsHideTimer = null, reelsLastTap = 0, reelsTapTimer = null;
-function showControls(on){
-  const rv = $('reelsView');
-  rv.classList.toggle('controls-on', !!on);
-  clearTimeout(reelsHideTimer);
-  if (on) reelsHideTimer = setTimeout(() => rv.classList.remove('controls-on'), 2800);
-}
-function bindReelTap(sec){
-  let downX = 0, downY = 0;
-  sec.addEventListener('pointerdown', (e) => { downX = e.clientX; downY = e.clientY; });
-  sec.addEventListener('click', (e) => {
-    if (Math.abs(e.clientX - downX) > 12 || Math.abs(e.clientY - downY) > 12) return;
-    const now = Date.now();
-    if (now - reelsLastTap < 320) {
-      clearTimeout(reelsTapTimer);
-      reelsLastTap = 0;
-      sec.classList.toggle('fit');
-      showControls(false);
-      return;
-    }
-    reelsLastTap = now;
-    clearTimeout(reelsTapTimer);
-    reelsTapTimer = setTimeout(() => {
-      reelsLastTap = 0;
-      showControls(!$('reelsView').classList.contains('controls-on'));
-    }, 320);
-  });
-}
-/* the exit is the iPhone back gesture: drag right from the left edge and the photo
-   follows your finger and slides away. Everywhere else, left and right keep paging. */
-function bindReelDrag(){
+/* the feed is one long row; moving to a photo is a transform, so both axes can flip */
+function place(animate, extraX, extraY){
   const feed = $('reelsFeed');
-  const edge = $('reelsEdge');
-  if (!edge || edge.dataset.dragBound) return;
-  edge.dataset.dragBound = '1';
+  feed.style.transition = animate ? 'transform .3s cubic-bezier(.22,.61,.36,1)' : 'none';
+  feed.style.transform = 'translate3d(calc(' + (-reelIdx * 100) + '% + ' + (extraX || 0) + 'px), ' + (extraY || 0) + 'px, 0)';
+  feed.querySelectorAll('video').forEach((v, i) => { if (i !== reelIdx) v.pause(); });
+}
+function goTo(i){
+  const n = reelList.length;
+  reelIdx = Math.min(n - 1, Math.max(0, i));
+  place(true);
+  applyAutoPan();
+}
+function bindViewerGestures(){
+  const feed = $('reelsFeed');
+  if (feed.dataset.g) return;
+  feed.dataset.g = '1';
   const view = $('reelsView');
-  let el = null, sx = 0, sy = 0, dx = 0, dragging = false;
-  const current = () => feed.children[Math.min(feed.children.length - 1,
-    Math.max(0, Math.round(feed.scrollLeft / (feed.clientWidth || 1))))];
-  edge.addEventListener('pointerdown', (e) => {
+  const EDGE = 40, FLIP = 55, EXIT = 90;
+  let sx = 0, sy = 0, dx = 0, dy = 0, active = false, fromLeft = false, fromRight = false;
+  feed.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    el = current();
-    if (!el) return;
-    sx = e.clientX; sy = e.clientY; dx = 0; dragging = false;
-    el.style.transition = 'none';
-    view.style.transition = 'none';
-    try { edge.setPointerCapture(e.pointerId); } catch (err) {}
+    active = true; sx = e.clientX; sy = e.clientY; dx = 0; dy = 0;
+    fromLeft = sx <= EDGE;
+    fromRight = sx >= (window.innerWidth - EDGE);
+    feed.style.transition = 'none';
   });
-  edge.addEventListener('pointermove', (e) => {
-    if (!el) return;
-    dx = e.clientX - sx;
-    const dy = e.clientY - sy;
-    if (!dragging) {
-      if (dx > 6 && Math.abs(dx) > Math.abs(dy)) dragging = true;
-      else return;
+  feed.addEventListener('pointermove', (e) => {
+    if (!active) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    const exiting = (fromLeft && dx > 0) || (fromRight && dx < 0);
+    if (exiting) {
+      const d = Math.abs(dx);
+      view.style.background = 'rgba(0,0,0,' + Math.max(.05, 1 - d / 520) + ')';
+      place(false, dx, 0);
+    } else {
+      place(false, dx, dy);
     }
-    el.style.transform = 'translateX(' + Math.max(0, dx) + 'px) scale(' + (1 - Math.min(Math.max(0, dx), 420) / 2600) + ')';
-    view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - Math.max(0, dx) / 520) + ')';
   });
   const end = () => {
-    if (!el) return;
-    const node = el; el = null;
-    node.style.transition = 'transform .26s cubic-bezier(.22,.61,.36,1)';
-    view.style.transition = 'background .26s ease';
-    if (dragging && dx > 80) {
-      node.style.transform = 'translateX(100vw) scale(.9)';
-      view.style.background = 'rgba(11,8,7,.1)';
-      setTimeout(closeReels, 160);
+    if (!active) return;
+    active = false;
+    view.style.background = '';
+    if (fromLeft && dx > EXIT) { closeReels(); return; }
+    if (fromRight && dx < -EXIT) { closeReels(); return; }
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx <= -FLIP) goTo(reelIdx + 1);
+      else if (dx >= FLIP) goTo(reelIdx - 1);
+      else place(true);
     } else {
-      node.style.transform = '';
-      view.style.background = '';
+      if (dy <= -FLIP) goTo(reelIdx + 1);
+      else if (dy >= FLIP) goTo(reelIdx - 1);
+      else place(true);
     }
-    dragging = false;
-    setTimeout(() => { node.style.transition = ''; view.style.transition = ''; }, 300);
   };
-  edge.addEventListener('pointerup', end);
-  edge.addEventListener('pointercancel', end);
+  feed.addEventListener('pointerup', end);
+  feed.addEventListener('pointercancel', end);
+}
+
+async function paintAutoPanBtn(){
+  const b = $('autoPanBtn');
+  if (!b) return;
+  let on = false;
+  try { on = (await metaGet('autoPan', '0')) === '1'; } catch (e) { on = false; }
+  b.textContent = 'حركة الصور في العرض: ' + (on ? 'شغالة' : 'مقفولة');
+}
+
+async function applyAutoPan(){
+  let on = false;
+  try { on = (await metaGet('autoPan', '0')) === '1'; } catch (e) { on = false; }
+  document.querySelectorAll('#reelsFeed .reel').forEach((sec, i) => {
+    const img = sec.querySelector('img');
+    if (img) img.classList.toggle('pan', on && i === reelIdx);
+  });
 }
 
 function closeReels(){
   document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
-  showControls(false);
-  clearTimeout(reelsHideTimer);
-  document.querySelectorAll('#reelsFeed .reel').forEach(r => { r.style.transform = ''; r.classList.remove('fit'); });
+  document.querySelectorAll('#reelsFeed img.pan').forEach(i => i.classList.remove('pan'));
   $('reelsView').style.background = '';
   $('reelsView').classList.add('hidden');
 }
@@ -659,13 +641,18 @@ function wire(){
   $('videoInput').onchange = (e) => { const f = e.target.files; if (f && f.length) importVideos(f); e.target.value = ''; };
   $('reelsBtn').onclick = () => openReels(listForView(), null);
   $('newFolderBtn').onclick = newFolder;
-  $('reelsClose').onclick = closeReels;
 
   $('themeBtn').onclick = async () => {
     await metaSet('theme', state.theme === 'dark' ? 'light' : 'dark');
     applyTheme(await metaGet('theme', 'light'));
     applyBackground();
   };
+  $('autoPanBtn').onclick = async () => {
+    const on = (await metaGet('autoPan', '0')) === '1';
+    await metaSet('autoPan', on ? '0' : '1');
+    paintAutoPanBtn();
+  };
+  paintAutoPanBtn();
   $('bgPickBtn').onclick = () => $('bgInput').click();
   $('bgInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setBackgroundFromFile(f); e.target.value = ''; };
   $('bgResetBtn').onclick = resetBackground;
