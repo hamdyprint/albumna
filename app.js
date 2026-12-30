@@ -3,11 +3,10 @@ const $ = (id) => document.getElementById(id);
 
 const state = {
   items: [],
-  albums: [],
   kind: 'photo',
   tab: 'lib',
-  albumId: null,
-  locked: true
+  locked: true,
+  theme: 'light'
 };
 
 /* ---------- password helpers ---------- */
@@ -17,11 +16,23 @@ async function sha(text){
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+/* ---------- theme ---------- */
+function applyTheme(t){
+  state.theme = (t === 'dark') ? 'dark' : 'light';
+  document.body.classList.toggle('theme-dark', state.theme === 'dark');
+  document.body.classList.toggle('theme-light', state.theme === 'light');
+  const b = document.getElementById('themeBtn');
+  if (b) b.textContent = 'الشكل: ' + (state.theme === 'dark' ? 'غامق' : 'فاتح');
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.setAttribute('content', state.theme === 'dark' ? '#14100f' : '#faf5ee');
+}
+
 /* ---------- toast-ish error ---------- */
 function setErr(id, msg){ const el = $(id); if (el) el.textContent = msg || ''; }
 
 /* ---------- lock screen ---------- */
 async function initLock(){
+  applyTheme(await metaGet('theme', 'light'));
   const passHash = await metaGet('passHash', null);
   const wordHash = await metaGet('wordHash', null);
   $('lockScreen').classList.remove('hidden');
@@ -88,6 +99,7 @@ async function unlockApp(){
   if (navigator.storage && navigator.storage.persist) {
     try { await navigator.storage.persist(); } catch (e) {}
   }
+  applyTheme(await metaGet('theme', 'light'));
   await loadData();
   renderAll();
   setTimeout(maybeAutoBackup, 900);
@@ -113,16 +125,6 @@ async function loadData(){
   const items = await dbAll('items');
   items.sort((a, b) => b.takenAt - a.takenAt);
   state.items = items;
-  let albums = await dbAll('albums');
-  if (!albums.length) {
-    albums = [
-      { id: 'us', name: 'أنا وهي', emoji: '❤️' },
-      { id: 'portraits', name: 'بورتريهات', emoji: '🖼' },
-      { id: 'designs', name: 'تصميمات', emoji: '🎨' }
-    ];
-    for (const a of albums) await dbPut('albums', a);
-  }
-  state.albums = albums;
 }
 
 function itemsOfKind(kind){
@@ -132,7 +134,6 @@ function itemsOfKind(kind){
 /* ---------- render ---------- */
 function renderAll(){
   renderTimeline();
-  renderAlbums();
   renderStorage();
   renderBackupLine();
   renderTabs();
@@ -141,33 +142,10 @@ function renderAll(){
 function renderTabs(){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   $('libView').classList.toggle('hidden', state.tab !== 'lib');
-  $('albumsView').classList.toggle('hidden', state.tab !== 'albums');
-  $('albumDetailView').classList.add('hidden');
   $('backupView').classList.toggle('hidden', state.tab !== 'backup');
   $('settingsView').classList.toggle('hidden', state.tab !== 'settings');
   $('kindSeg').classList.toggle('hidden', state.tab !== 'lib');
-  const titles = { lib: state.kind === 'photo' ? 'صورنا' : 'فيديوهاتنا', albums: 'ألبومات', backup: 'النسخ الاحتياطي', settings: 'إعدادات' };
-  $('screenTitle').textContent = titles[state.tab] || 'ألبومنا';
-}
-
-function countLabel(n, kind){
-  const one = kind === 'photo' ? 'صورة واحدة' : 'فيديو واحد';
-  const two = kind === 'photo' ? 'صورتين' : 'فيديوهين';
-  const few = kind === 'photo' ? 'صور' : 'فيديوهات';
-  const many = kind === 'photo' ? 'صورة' : 'فيديو';
-  if (n === 0) return 'مفيش';
-  if (n === 1) return one;
-  if (n === 2) return two;
-  if (n >= 3 && n <= 10) return n + ' ' + few;
-  return n + ' ' + many;
-}
-
-function itemLabel(n){
-  if (n === 0) return 'فاضي';
-  if (n === 1) return 'عنصر واحد';
-  if (n === 2) return 'عنصرين';
-  if (n <= 10) return n + ' عناصر';
-  return n + ' عنصر';
+  $('kindSeg').dataset.i = state.kind === 'video' ? '1' : '0';
 }
 
 function renderTimeline(){
@@ -193,7 +171,8 @@ function renderTimeline(){
       const span = document.createElement('span');
       const cnt = list.filter(x => { const xd = new Date(x.takenAt); return xd.getFullYear() === d.getFullYear() && xd.getMonth() === d.getMonth(); }).length;
       span.textContent = countLabel(cnt, state.kind);
-      head.append(b, span);
+      const rule = document.createElement('i');
+      head.append(b, span, rule);
       wrap.appendChild(head);
       grid = document.createElement('div');
       grid.className = 'grid';
@@ -224,64 +203,11 @@ function cellFor(it, list){
   if (it.kind === 'video') {
     const vb = document.createElement('div');
     vb.className = 'vbadge';
-    vb.textContent = '▶ فيديو';
+    vb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8.4 5.6l10 6.4-10 6.4z"/></svg>';
     cell.appendChild(vb);
-  }
-  if (it.albums && it.albums.length) {
-    const bd = document.createElement('div');
-    bd.className = 'badge';
-    const a = state.albums.find(x => x.id === it.albums[0]);
-    bd.textContent = (a ? a.emoji : '') + ' ' + (a ? a.name : '');
-    cell.appendChild(bd);
   }
   cell.onclick = () => openReels(list || state.items.filter(x => x.kind === it.kind), it.id);
   return cell;
-}
-
-function renderAlbums(){
-  const wrap = $('albumList');
-  wrap.innerHTML = '';
-  for (const a of state.albums) {
-    const items = state.items.filter(i => (i.albums || []).includes(a.id));
-    const row = document.createElement('div');
-    row.className = 'album-row';
-    const th = document.createElement('div');
-    th.className = 'album-thumb';
-    const first = items.find(i => i.thumb || i.poster);
-    if (first) {
-      const im = document.createElement('img');
-      im.src = URL.createObjectURL(first.thumb || first.poster);
-      th.appendChild(im);
-    }
-    const meta = document.createElement('div');
-    meta.className = 'album-meta';
-    const b = document.createElement('b');
-    b.textContent = a.emoji + ' ' + a.name;
-    const s = document.createElement('span');
-    s.textContent = itemLabel(items.length);
-    meta.append(b, s);
-    const del = document.createElement('button');
-    del.className = 'album-del';
-    del.textContent = '✕';
-    del.onclick = (e) => { e.stopPropagation(); confirmDeleteAlbum(a); };
-    row.append(th, meta, del);
-    row.onclick = () => openAlbum(a.id);
-    wrap.appendChild(row);
-  }
-}
-
-function openAlbum(id){
-  state.albumId = id;
-  const a = state.albums.find(x => x.id === id);
-  const items = state.items.filter(i => (i.albums || []).includes(id));
-  $('albumTitle').textContent = (a ? a.emoji + ' ' + a.name : '') + ' — ' + itemLabel(items.length);
-  const grid = $('albumGrid');
-  grid.innerHTML = '';
-  items.forEach(it => grid.appendChild(cellFor(it, items)));
-  $('albumEmpty').classList.toggle('hidden', items.length > 0);
-  $('albumsView').classList.add('hidden');
-  $('albumDetailView').classList.remove('hidden');
-  $('screenTitle').textContent = a ? a.name : 'ألبوم';
 }
 
 /* ---------- storage ---------- */
@@ -349,7 +275,7 @@ async function importPhotos(files){
         blob: c.blob, thumb: c.thumb, w: c.w, h: c.h,
         origW: c.origW, origH: c.origH,
         origSize: f.size, size: c.blob.size,
-        albums: [], createdAt: Date.now(), name: f.name || ''
+        createdAt: Date.now(), name: f.name || ''
       });
       ok++;
     } catch (e) { failed++; }
@@ -405,7 +331,7 @@ async function importVideos(files){
         dateSource: 'file',
         blob: f, poster, w: 0, h: 0,
         origSize: f.size, size: f.size,
-        albums: [], createdAt: Date.now(), name: f.name || '', mime: f.type
+        createdAt: Date.now(), name: f.name || '', mime: f.type
       });
       ok++;
     } catch (e) { failed++; }

@@ -49,42 +49,27 @@ function openSheet(html){
 function closeSheet(){ $('sheet').classList.add('hidden'); }
 
 function openItemSheet(it){
-  const albumChips = state.albums.map(a =>
-    '<button class="chip ' + ((it.albums || []).includes(a.id) ? 'on' : '') + '" data-album="' + a.id + '">' +
-    a.emoji + ' ' + esc(a.name) + '</button>').join('');
+  const d = new Date(it.takenAt);
+  const iso = new Date(it.takenAt - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
   openSheet(`
-    <h3>${it.kind === 'photo' ? 'صورة' : 'فيديو'}</h3>
-    <p class="tiny">${esc(fullDate(it.takenAt))} · ${it.dateSource === 'exif' ? 'التاريخ من الصورة نفسها' : 'التاريخ من الموبايل'}</p>
-    <p class="tiny">الحجم: ${bytesLabel(it.size || 0)}${it.kind === 'photo' && it.origSize ? ' (الأصلي ' + bytesLabel(it.origSize) + ')' : ''}</p>
-    <h3 style="margin-top:14px">التاريخ</h3>
-    <input id="sheetDate" type="date" class="pass-input" value="${new Date(it.takenAt - new Date(it.takenAt).getTimezoneOffset()*60000).toISOString().slice(0,10)}" style="text-align:center">
-    <h3 style="margin-top:14px">الألبومات</h3>
-    <div id="sheetChips">${albumChips}</div>
-    <div class="row" style="justify-content:space-between">
-      <button class="btn soft" id="sheetReels">افتح في الريلز</button>
+    <h3>${it.kind === 'photo' ? 'الصورة' : 'الفيديو'}</h3>
+    <p class="note">${esc(fullDate(it.takenAt))} · ${it.dateSource === 'exif' ? 'التاريخ من الملف نفسه' : it.dateSource === 'manual' ? 'تاريخ عدّلته انت' : 'التاريخ من الموبايل'}</p>
+    <p class="note">الحجم: ${bytesLabel(it.size || 0)}${it.kind === 'photo' && it.origSize ? ' (الأصلي ' + bytesLabel(it.origSize) + ')' : ''}</p>
+    <h3 style="margin-top:16px">التاريخ</h3>
+    <input id="sheetDate" type="date" class="field center" value="${iso}">
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <button class="btn outline" id="sheetReels">افتح في الريلز</button>
       <button class="btn danger" id="sheetDel">امسح</button>
     </div>
-    <button class="btn ghost wide" style="margin-top:10px" id="sheetClose">قفل</button>
+    <button class="btn quiet wide" style="margin-top:8px" id="sheetClose">قفل</button>
   `);
-  $('sheetChips').querySelectorAll('[data-album]').forEach(btn => {
-    btn.onclick = async () => {
-      const id = btn.dataset.album;
-      it.albums = it.albums || [];
-      if (it.albums.includes(id)) it.albums = it.albums.filter(x => x !== id);
-      else it.albums.push(id);
-      await dbPut('items', it);
-      btn.classList.toggle('on');
-      renderAlbums(); renderTimeline();
-    };
-  });
   const dateEl = $('sheetDate');
   if (dateEl) dateEl.onchange = async () => {
     const v = dateEl.value;
     if (!v) return;
     const old = new Date(it.takenAt);
     const parts = v.split('-').map(Number);
-    const nd = new Date(parts[0], parts[1] - 1, parts[2], old.getHours(), old.getMinutes(), old.getSeconds());
-    it.takenAt = nd.getTime();
+    it.takenAt = new Date(parts[0], parts[1] - 1, parts[2], old.getHours(), old.getMinutes(), old.getSeconds()).getTime();
     it.dateSource = 'manual';
     await dbPut('items', it);
     await loadData(); renderAll();
@@ -94,7 +79,7 @@ function openItemSheet(it){
   $('sheetDel').onclick = () => {
     modalOpen({
       title: 'تمسح الحاجة دي؟',
-      bodyHtml: '<p class="tiny">هتتشال من التطبيق خالص. النسخة الاحتياطية القديمة فيها نسخة منها لو عملت واحدة قبل كده.</p>',
+      bodyHtml: '<p class="note">هتتشال من الألبوم خالص. النسخة الاحتياطية القديمة فيها نسخة منها لو عملت واحدة قبل كده.</p>',
       actions: [
         { label: 'امسح', style: 'danger', onClick: async () => { await dbDel('items', it.id); await loadData(); renderAll(); closeSheet(); toast('اتمسحت.'); } },
         { label: 'لا', style: 'ghost' }
@@ -132,11 +117,10 @@ function openReels(list, startId){
     const b = document.createElement('b');
     b.textContent = fullDate(it.takenAt);
     const s = document.createElement('span');
-    const names = (it.albums || []).map(id => (state.albums.find(a => a.id === id) || {}).name).filter(Boolean);
-    s.textContent = names.length ? names.join(' · ') : (it.kind === 'photo' ? 'صورة' : 'فيديو');
+    s.textContent = it.kind === 'photo' ? 'صورة' : 'فيديو';
     cap.append(b, s);
     const editBtn = document.createElement('button');
-    editBtn.textContent = '✎ الألبوم والتاريخ';
+    editBtn.textContent = 'التاريخ';
     editBtn.style.cssText = 'margin-top:8px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);' +
       'color:#fff;font-family:inherit;font-size:13px;padding:8px 12px;border-radius:12px';
     editBtn.onclick = () => { document.querySelectorAll('#reelsFeed video').forEach(v => v.pause()); openItemSheet(it); };
@@ -162,60 +146,6 @@ function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + 
 function closeReels(){
   document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
   $('reelsView').classList.add('hidden');
-}
-
-/* ---------- albums ---------- */
-function addAlbum(){
-  modalOpen({
-    title: 'ألبوم جديد',
-    bodyHtml: '<input id="albumName" class="pass-input" placeholder="اسم الألبوم" style="text-align:right">',
-    actions: [
-      { label: 'أضف', style: 'primary', onClick: async () => {
-        const name = ($('albumName') && $('albumName').value || '').trim();
-        if (!name) return;
-        await dbPut('albums', { id: uid(), name, emoji: '📁' });
-        await loadData(); renderAlbums(); toast('اتضاف.');
-      } },
-      { label: 'إلغاء', style: 'ghost' }
-    ]
-  });
-}
-function confirmDeleteAlbum(a){
-  modalOpen({
-    title: 'تمسح ألبوم «' + a.name + '»؟',
-    bodyHtml: '<p class="tiny">الصور نفسها مش هتتمسح، بس هتخرج من الألبوم ده.</p>',
-    actions: [
-      { label: 'امسح الألبوم', style: 'danger', onClick: async () => {
-        for (const it of state.items) {
-          if ((it.albums || []).includes(a.id)) {
-            it.albums = it.albums.filter(x => x !== a.id);
-            await dbPut('items', it);
-          }
-        }
-        await dbDel('albums', a.id);
-        await loadData(); renderAll();
-      } },
-      { label: 'لا', style: 'ghost' }
-    ]
-  });
-}
-
-
-/* save a built file from a real tap (iOS needs the gesture for the share sheet) */
-function saveModal(blob, filename, title, onDone){
-  modalOpen({
-    title: 'الملف جاهز',
-    bodyHtml: '<p class="tiny">' + bytesLabel(blob.size) + ' — دوس «احفظ الملف» وهتفتحلك نافذة المشاركة تختار منها درايف أو الملفات.</p>',
-    actions: [
-      { label: 'احفظ الملف', style: 'primary', keepOpen: true, onClick: async () => {
-          const how = await offerFile(blob, filename, title);
-          if (how === 'cancelled') { toast('اتلغت.'); return; }
-          closeModal();
-          if (onDone) onDone(how);
-      } },
-      { label: 'بعدين', style: 'ghost' }
-    ]
-  });
 }
 
 /* ---------- backup ---------- */
@@ -270,7 +200,7 @@ async function runBackup(){
       entries.push({ name, data: bytes });
       index.push({
         id: it.id, kind: it.kind, takenAt: new Date(it.takenAt).toISOString(),
-        file: name, albums: (it.albums || []).map(id => (state.albums.find(a => a.id === id) || {}).name || id),
+        file: name,
         width: it.w || null, height: it.h || null, bytes: bytes.length
       });
       if (i % 3 === 0) await new Promise(r => setTimeout(r, 0));
@@ -279,14 +209,13 @@ async function runBackup(){
       app: 'ألبومنا', version: 1, createdAt: new Date().toISOString(),
       photos: index.filter(x => x.kind === 'photo').length,
       videos: index.filter(x => x.kind === 'video').length,
-      albums: state.albums.map(a => a.name),
       items: index
     };
     entries.push({ name: 'data.json', data: new TextEncoder().encode(JSON.stringify(meta, null, 2)) });
     updateProgress(all.length, all.length, 'بضغط الملف...');
     const zip = await buildZip(entries);
     const d = new Date();
-    const fname = 'albumna-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.zip';
+    const fname = 'album-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.zip';
     hideProgress();
     saveModal(zip, fname, 'نسخة ألبومنا', async (how) => {
       await metaSet('lastBackupAt', Date.now());
@@ -312,7 +241,7 @@ async function exportPdf(){
     const blob = await buildPdf(items, (done, total) => updateProgress(done, total, done + ' من ' + total));
     hideProgress();
     const d = new Date();
-    const fname = 'albumna-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.pdf';
+    const fname = 'album-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.pdf';
     saveModal(blob, fname, 'PDF ألبومنا', () => {
       if ($('pdfInfo')) $('pdfInfo').textContent = 'آخر PDF: ' + photos.length + ' صورة · ' + bytesLabel(blob.size);
       toast('تم الـ PDF (' + bytesLabel(blob.size) + ').');
@@ -366,7 +295,7 @@ function deleteAll(){
     bodyHtml: '<p class="tiny">كل الصور والفيديوهات والألبومات هتتشال من التطبيق. مفيش رجوع إلا من نسخة احتياطية عندك.</p>',
     actions: [
       { label: 'امسح كل حاجة', style: 'danger', onClick: async () => {
-        await dbClear('items'); await dbClear('albums'); await metaSet('lastBackupAt', 0);
+        await dbClear('items'); await metaSet('lastBackupAt', 0);
         await loadData(); renderAll(); toast('اتمسح كله.');
       } },
       { label: 'لا', style: 'ghost' }
@@ -406,8 +335,10 @@ function wire(){
   $('reelsBtn').onclick = () => openReels(itemsOfKind(state.kind), null);
   $('reelsClose').onclick = closeReels;
 
-  $('newAlbumBtn').onclick = addAlbum;
-  $('albumBackBtn').onclick = () => { $('albumDetailView').classList.add('hidden'); $('albumsView').classList.remove('hidden'); $('screenTitle').textContent = 'ألبومات'; };
+  $('themeBtn').onclick = async () => {
+    await metaSet('theme', state.theme === 'dark' ? 'light' : 'dark');
+    applyTheme(await metaGet('theme', 'light'));
+  };
   $('backupNowBtn').onclick = runBackup;
   $('pdfBtn').onclick = exportPdf;
   $('changePassBtn').onclick = changePassword;
