@@ -288,15 +288,10 @@ function bindViewerGestures(){
     view.style.background = '';
     if (fromLeft && dx > EXIT) { closeReels(); return; }
     if (fromRight && dx < -EXIT) { closeReels(); return; }
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      if (dx <= -FLIP) goTo(reelIdx + 1);
-      else if (dx >= FLIP) goTo(reelIdx - 1);
-      else place(true);
-    } else {
-      if (dy <= -FLIP) goTo(reelIdx + 1);
-      else if (dy >= FLIP) goTo(reelIdx - 1);
-      else place(true);
-    }
+    /* flipping is up and down only; left and right do nothing */
+    if (dy <= -FLIP) goTo(reelIdx + 1);
+    else if (dy >= FLIP) goTo(reelIdx - 1);
+    else place(true);
   };
   feed.addEventListener('pointerup', end);
   feed.addEventListener('pointercancel', end);
