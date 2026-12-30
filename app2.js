@@ -288,8 +288,8 @@ async function applyBackground(){
   }
   const dark = document.body.classList.contains('theme-dark');
   const scrim = dark
-    ? 'linear-gradient(rgba(14,8,12,.62), rgba(24,12,22,.7))'
-    : 'linear-gradient(rgba(255,247,243,.5), rgba(255,238,245,.58))';
+    ? 'linear-gradient(rgba(14,8,12,.58), rgba(24,12,22,.66))'
+    : 'linear-gradient(rgba(255,247,243,.34), rgba(255,238,245,.44))';
   document.body.style.backgroundImage = scrim + ', url(' + URL.createObjectURL(blob) + ')';
   document.body.classList.add('has-bg');
 }
@@ -299,7 +299,7 @@ async function blurredBackground(file){
   const img = await loadImage(file);
   const W = 1080, H = Math.max(1, Math.round(W * img.height / img.width));
   const small = document.createElement('canvas');
-  const sw = 64, sh = Math.max(1, Math.round(sw * img.height / img.width));
+  const sw = 110, sh = Math.max(1, Math.round(sw * img.height / img.width));
   small.width = sw; small.height = sh;
   small.getContext('2d').drawImage(img, 0, 0, sw, sh);
   const out = document.createElement('canvas');
