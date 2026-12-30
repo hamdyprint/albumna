@@ -126,7 +126,7 @@ async function loadData(){
   const items = await dbAll('items');
   items.sort((a, b) => b.takenAt - a.takenAt);
   state.items = items;
-  try { state.folders = (await dbAll('albums')).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)); }
+  try { state.folders = (await dbAll('albums')).filter(f => f && f.createdAt).sort((a, b) => a.createdAt - b.createdAt); }
   catch (e) { state.folders = []; }
   if (state.folderId && !state.folders.some(f => f.id === state.folderId)) state.folderId = null;
 }
