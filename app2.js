@@ -107,7 +107,7 @@ function openReels(list, startId){
   setTimeout(goTo, 80);
   feed.onscroll = () => {
     const w = feed.clientWidth || 1;
-    const i = Math.min(list.length - 1, Math.max(0, Math.round(feed.scrollLeft / w)));
+    const i = Math.min(list.length - 1, Math.max(0, Math.round(Math.abs(feed.scrollLeft) / w)));
     updateCounter(i, list.length);
     document.querySelectorAll('#reelsFeed video').forEach((v, vi) => { if (vi !== i) v.pause(); });
   };

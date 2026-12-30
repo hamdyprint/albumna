@@ -210,7 +210,7 @@ main{flex:1;padding:8px 20px 24px}
 
 /* ---------- reels ---------- */
 .reels{position:fixed;inset:0;background:#0b0807;z-index:60}
-.reels-feed{height:100dvh;display:flex;overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;
+.reels-feed{height:100dvh;display:flex;direction:ltr;overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;
   -webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x}
 .reels-feed::-webkit-scrollbar{display:none}
 .reel{position:relative;flex:0 0 100%;width:100%;height:100dvh;scroll-snap-align:start;
