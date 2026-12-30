@@ -242,7 +242,7 @@ main{flex:1;padding:8px 20px 24px}
   backdrop-filter:blur(8px)}
 .reels-close svg{width:17px;height:17px;stroke-width:2}
 .reels-counter{position:fixed;top:calc(22px + env(safe-area-inset-top));right:20px;z-index:70;
-  font-size:12px;color:rgba(255,255,255,.8);letter-spacing:.06em}
+  font-size:12px;color:rgba(255,255,255,.82);letter-spacing:.06em;direction:ltr;unicode-bidi:isolate}
 
 /* ---------- sheet / modal / progress ---------- */
 .sheet{position:fixed;inset:0;z-index:80;background:rgba(20,14,12,.42);display:flex;align-items:flex-end;
