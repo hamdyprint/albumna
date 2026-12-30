@@ -108,7 +108,7 @@ function openReels(list, startId){
     updateCounter(i, list.length);
     document.querySelectorAll('#reelsFeed video').forEach((v, vi) => { if (vi !== i) v.pause(); });
   };
-  bindReelDrag(feed);
+  bindReelDrag();
 }
 function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + n; }
 
@@ -142,62 +142,55 @@ function bindReelTap(sec){
     }, 320);
   });
 }
-/* dragging down (or right, when already on the first photo) lets go of the photo and closes,
-   the way the iPhone does it. On any other photo, left and right keep paging. */
-function bindReelDrag(feed){
-  if (feed.dataset.dragBound) return;
-  feed.dataset.dragBound = '1';
-  let el = null, sx = 0, sy = 0, dx = 0, dy = 0, axis = null, moved = false;
+/* the exit is the iPhone back gesture: drag right from the left edge and the photo
+   follows your finger and slides away. Everywhere else, left and right keep paging. */
+function bindReelDrag(){
+  const feed = $('reelsFeed');
+  const edge = $('reelsEdge');
+  if (!edge || edge.dataset.dragBound) return;
+  edge.dataset.dragBound = '1';
   const view = $('reelsView');
-  const reset = () => { view.style.background = ''; };
-  feed.addEventListener('pointerdown', (e) => {
+  let el = null, sx = 0, sy = 0, dx = 0, dragging = false;
+  const current = () => feed.children[Math.min(feed.children.length - 1,
+    Math.max(0, Math.round(feed.scrollLeft / (feed.clientWidth || 1))))];
+  edge.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    el = e.target.closest('.reel');
+    el = current();
     if (!el) return;
-    sx = e.clientX; sy = e.clientY; dx = 0; dy = 0; axis = null; moved = false;
+    sx = e.clientX; sy = e.clientY; dx = 0; dragging = false;
     el.style.transition = 'none';
     view.style.transition = 'none';
+    try { edge.setPointerCapture(e.pointerId); } catch (err) {}
   });
-  feed.addEventListener('pointermove', (e) => {
+  edge.addEventListener('pointermove', (e) => {
     if (!el) return;
-    dx = e.clientX - sx; dy = e.clientY - sy;
-    if (!axis) {
-      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) axis = 'y';
-      else if (Math.abs(dx) > 8) axis = 'x';
+    dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (!dragging) {
+      if (dx > 6 && Math.abs(dx) > Math.abs(dy)) dragging = true;
       else return;
     }
-    if (axis === 'y') {
-      moved = true;
-      const d = Math.max(0, dy);
-      el.style.transform = 'translateY(' + d + 'px) scale(' + (1 - Math.min(d, 700) / 1800) + ')';
-      view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - d / 520) + ')';
-    } else if (axis === 'x' && feed.scrollLeft <= 2 && dx > 0) {
-      moved = true;
-      el.style.transform = 'translateX(' + dx + 'px) scale(' + (1 - Math.min(dx, 500) / 2200) + ')';
-      view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - dx / 520) + ')';
-    }
+    el.style.transform = 'translateX(' + Math.max(0, dx) + 'px) scale(' + (1 - Math.min(Math.max(0, dx), 420) / 2600) + ')';
+    view.style.background = 'rgba(11,8,7,' + Math.max(.12, 1 - Math.max(0, dx) / 520) + ')';
   });
   const end = () => {
     if (!el) return;
     const node = el; el = null;
     node.style.transition = 'transform .26s cubic-bezier(.22,.61,.36,1)';
     view.style.transition = 'background .26s ease';
-    const far = (axis === 'y' && dy > 110) || (axis === 'x' && dx > 110);
-    if (far && moved) {
-      node.style.transform = axis === 'y'
-        ? 'translateY(70vh) scale(.82)'
-        : 'translateX(90vw) scale(.82)';
+    if (dragging && dx > 80) {
+      node.style.transform = 'translateX(100vw) scale(.9)';
       view.style.background = 'rgba(11,8,7,.1)';
-      setTimeout(closeReels, 170);
+      setTimeout(closeReels, 160);
     } else {
       node.style.transform = '';
-      reset();
+      view.style.background = '';
     }
+    dragging = false;
     setTimeout(() => { node.style.transition = ''; view.style.transition = ''; }, 300);
-    axis = null;
   };
-  feed.addEventListener('pointerup', end);
-  feed.addEventListener('pointercancel', end);
+  edge.addEventListener('pointerup', end);
+  edge.addEventListener('pointercancel', end);
 }
 
 function closeReels(){
