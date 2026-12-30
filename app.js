@@ -162,6 +162,14 @@ function countLabel(n, kind){
   return n + ' ' + many;
 }
 
+function itemLabel(n){
+  if (n === 0) return 'فاضي';
+  if (n === 1) return 'عنصر واحد';
+  if (n === 2) return 'عنصرين';
+  if (n <= 10) return n + ' عناصر';
+  return n + ' عنصر';
+}
+
 function renderTimeline(){
   const wrap = $('timeline');
   const list = itemsOfKind(state.kind);
@@ -250,7 +258,7 @@ function renderAlbums(){
     const b = document.createElement('b');
     b.textContent = a.emoji + ' ' + a.name;
     const s = document.createElement('span');
-    s.textContent = items.length + ' عنصر';
+    s.textContent = itemLabel(items.length);
     meta.append(b, s);
     const del = document.createElement('button');
     del.className = 'album-del';
@@ -266,7 +274,7 @@ function openAlbum(id){
   state.albumId = id;
   const a = state.albums.find(x => x.id === id);
   const items = state.items.filter(i => (i.albums || []).includes(id));
-  $('albumTitle').textContent = (a ? a.emoji + ' ' + a.name : '') + ' — ' + items.length + ' عنصر';
+  $('albumTitle').textContent = (a ? a.emoji + ' ' + a.name : '') + ' — ' + itemLabel(items.length);
   const grid = $('albumGrid');
   grid.innerHTML = '';
   items.forEach(it => grid.appendChild(cellFor(it, items)));

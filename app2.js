@@ -203,8 +203,8 @@ async function renderBackupLine(){
   const n = state.items.length;
   const bytes = state.items.reduce((a, i) => a + (i.size || 0), 0);
   const line = last
-    ? 'آخر نسخة: ' + fullDate(last) + ' · عندك ' + n + ' عنصر بحجم ' + bytesLabel(bytes)
-    : 'لسه محصلش نسخة. عندك ' + n + ' عنصر بحجم ' + bytesLabel(bytes);
+    ? 'آخر نسخة: ' + fullDate(last) + ' · عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes)
+    : 'لسه محصلش نسخة. عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes);
   if ($('lastBackupLine')) $('lastBackupLine').textContent = line;
   if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات وملف بيانات بالتواريخ والألبومات.';
 }
