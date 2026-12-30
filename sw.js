@@ -1,6 +1,6 @@
-const CACHE = 'albumna-v6';
-const CORE = ['./', './index.html', './style.css?v=6', './libs.js?v=6', './app.js?v=6', './app2.js?v=6',
-  './manifest.webmanifest?v=6', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'albumna-v7';
+const CORE = ['./', './index.html', './style.css?v=7', './libs.js?v=7', './app.js?v=7', './app2.js?v=7',
+  './manifest.webmanifest?v=7', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });

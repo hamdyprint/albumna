@@ -200,6 +200,24 @@ function confirmDeleteAlbum(a){
   });
 }
 
+
+/* save a built file from a real tap (iOS needs the gesture for the share sheet) */
+function saveModal(blob, filename, title, onDone){
+  modalOpen({
+    title: 'الملف جاهز',
+    bodyHtml: '<p class="tiny">' + bytesLabel(blob.size) + ' — دوس «احفظ الملف» وهتفتحلك نافذة المشاركة تختار منها درايف أو الملفات.</p>',
+    actions: [
+      { label: 'احفظ الملف', style: 'primary', keepOpen: true, onClick: async () => {
+          const how = await offerFile(blob, filename, title);
+          if (how === 'cancelled') { toast('اتلغت.'); return; }
+          closeModal();
+          if (onDone) onDone(how);
+      } },
+      { label: 'بعدين', style: 'ghost' }
+    ]
+  });
+}
+
 /* ---------- backup ---------- */
 const BACKUP_DAYS = 30;
 
@@ -270,11 +288,11 @@ async function runBackup(){
     const d = new Date();
     const fname = 'albumna-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.zip';
     hideProgress();
-    const how = await offerFile(zip, fname, 'نسخة ألبومنا');
-    if (how === 'cancelled') { toast('اتلغت.'); return; }
-    await metaSet('lastBackupAt', Date.now());
-    renderBackupLine();
-    toast(how === 'shared' ? 'تم. الملف اتحفظ.' : 'تم. الملف نزل في التنزيلات.');
+    saveModal(zip, fname, 'نسخة ألبومنا', async (how) => {
+      await metaSet('lastBackupAt', Date.now());
+      renderBackupLine();
+      toast(how === 'shared' ? 'تم. الملف اتحفظ.' : 'تم. الملف نزل في التنزيلات.');
+    });
   } catch (e) {
     hideProgress();
     modalInfo('النسخة ماحصلتش: ' + (e && e.message ? e.message : 'خطأ غير متوقع') + '. جرّب تاني، ولو الفيديو كتير ممكن المساحة تكون قليلة.');
@@ -295,9 +313,10 @@ async function exportPdf(){
     hideProgress();
     const d = new Date();
     const fname = 'albumna-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.pdf';
-    await offerFile(blob, fname, 'PDF ألبومنا');
-    if ($('pdfInfo')) $('pdfInfo').textContent = 'آخر PDF: ' + photos.length + ' صورة · ' + bytesLabel(blob.size);
-    toast('تم الـ PDF (' + bytesLabel(blob.size) + ').');
+    saveModal(blob, fname, 'PDF ألبومنا', () => {
+      if ($('pdfInfo')) $('pdfInfo').textContent = 'آخر PDF: ' + photos.length + ' صورة · ' + bytesLabel(blob.size);
+      toast('تم الـ PDF (' + bytesLabel(blob.size) + ').');
+    });
   } catch (e) {
     hideProgress();
     modalInfo('الـ PDF ماطلعش: ' + (e && e.message ? e.message : 'خطأ') + '.');
