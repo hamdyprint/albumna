@@ -1,6 +1,6 @@
-const CACHE = 'our-album-hs-v37';
-const CORE = ['./', './index.html', './style.css?v=37', './libs.js?v=37', './app.js?v=37', './app2.js?v=37',
-  './manifest.webmanifest?v=37', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'our-album-hs-v38';
+const CORE = ['./', './index.html', './style.css?v=38', './libs.js?v=38', './app.js?v=38', './app2.js?v=38',
+  './manifest.webmanifest?v=38', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -14,6 +14,10 @@ self.addEventListener('fetch', e => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(hit => {
+        if (hit) return hit;
+        if (e.request.mode === 'navigate') return caches.match('./index.html');
+        return new Response('', { status: 504, statusText: 'offline' });
+      }))
   );
 });

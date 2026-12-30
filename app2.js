@@ -648,10 +648,31 @@ function wire(){
   $('modal').onclick = (e) => { if (e.target.id === 'modal' && !modalLocked) closeModal(); };
 }
 
+
+/* if the app cannot start, say so and give a way out instead of a dead screen */
+function fatalCard(msg){
+  try {
+    if (document.getElementById('fatalCard')) return;
+    const d = document.createElement('div');
+    d.id = 'fatalCard';
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#1d1512;color:#fff;display:flex;' +
+      'flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:26px;text-align:center;direction:rtl';
+    d.innerHTML = '<div style="font-size:19px;font-weight:600">حصل خطأ في التطبيق</div>' +
+      '<div style="opacity:.75;font-size:14px;line-height:1.7">صورك وفيديوهاتك محفوظة على الموبايل زي ما هي، مفيش حاجة اتمسحت.</div>' +
+      '<button id="fatalReload" style="margin-top:8px;padding:13px 26px;border-radius:16px;border:0;font-size:16px;' +
+      'background:#b5495b;color:#fff;font-family:inherit">حدّث الصفحة</button>' +
+      '<div style="opacity:.45;font-size:11px;margin-top:4px;max-width:280px;word-break:break-word">' +
+      String(msg || '').slice(0, 120) + '</div>';
+    document.body.appendChild(d);
+    d.querySelector('#fatalReload').onclick = () => location.reload();
+  } catch (e) {}
+}
+window.addEventListener('error', function (e) { if (!window.__appReady) fatalCard(e && e.message); });
+window.addEventListener('unhandledrejection', function (e) { if (!window.__appReady) fatalCard(e && e.reason && e.reason.message); });
+
 /* ---------- boot ---------- */
-wire();
-initLock();
-renderTabs();
+try { wire(); } catch (e) { fatalCard('wire: ' + (e && e.message)); }
+try { initLock(); renderTabs(); window.__appReady = true; } catch (e) { fatalCard('boot: ' + (e && e.message)); }
 
 /* ---------- service worker (offline) ---------- */
 if ('serviceWorker' in navigator) {
