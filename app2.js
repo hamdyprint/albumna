@@ -281,21 +281,42 @@ async function applyBackground(){
   try { blob = await metaGet('bgPhoto', null); } catch (e) { blob = null; }
   const el = $('bgLayer');
   if (el) { el.classList.add('hidden'); el.style.backgroundImage = ''; }
-  if (!blob) { document.body.style.backgroundImage = ''; document.body.classList.remove('has-bg'); return; }
+  if (!blob) {
+    document.body.style.backgroundImage = '';
+    document.body.classList.remove('has-bg');
+    return;
+  }
   const dark = document.body.classList.contains('theme-dark');
   const scrim = dark
-    ? 'linear-gradient(rgba(14,8,12,.68), rgba(24,12,22,.74))'
-    : 'linear-gradient(rgba(255,247,243,.68), rgba(255,238,245,.72))';
+    ? 'linear-gradient(rgba(14,8,12,.62), rgba(24,12,22,.7))'
+    : 'linear-gradient(rgba(255,247,243,.5), rgba(255,238,245,.58))';
   document.body.style.backgroundImage = scrim + ', url(' + URL.createObjectURL(blob) + ')';
   document.body.classList.add('has-bg');
+}
+
+/* a soft blurred copy so his photo reads as a background, not as noise behind text */
+async function blurredBackground(file){
+  const img = await loadImage(file);
+  const W = 1080, H = Math.max(1, Math.round(W * img.height / img.width));
+  const small = document.createElement('canvas');
+  const sw = 64, sh = Math.max(1, Math.round(sw * img.height / img.width));
+  small.width = sw; small.height = sh;
+  small.getContext('2d').drawImage(img, 0, 0, sw, sh);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const c = out.getContext('2d');
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(small, 0, 0, W, H);
+  return await new Promise(res => out.toBlob(res, 'image/jpeg', 0.82));
 }
 
 async function setBackgroundFromFile(file){
   if (!file || !file.type || !file.type.startsWith('image/')) return;
   showProgress('بحط الخلفية...');
   try {
-    const c = await compressImage(file);
-    await metaSet('bgPhoto', c.blob);
+    const blob = await blurredBackground(file);
+    await metaSet('bgPhoto', blob);
     await applyBackground();
     hideProgress();
     toast('الخلفية اتغيرت.');

@@ -1,6 +1,6 @@
-const CACHE = 'our-album-hs-v21';
-const CORE = ['./', './index.html', './style.css?v=21', './libs.js?v=21', './app.js?v=21', './app2.js?v=21',
-  './manifest.webmanifest?v=21', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'our-album-hs-v22';
+const CORE = ['./', './index.html', './style.css?v=22', './libs.js?v=22', './app.js?v=22', './app2.js?v=22',
+  './manifest.webmanifest?v=22', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
