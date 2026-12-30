@@ -38,12 +38,10 @@ async function initLock(){
   $('lockScreen').classList.remove('hidden');
   $('appScreen').classList.add('hidden');
   if (!passHash) {
-    $('lockSub').textContent = 'أول مرة. خلينا نظبط الباسورد.';
     $('setupBox').classList.remove('hidden');
     $('loginBox').classList.add('hidden');
     $('resetBox').classList.add('hidden');
   } else {
-    $('lockSub').textContent = 'صورنا.. بينا إحنا الاتنين بس';
     $('loginBox').classList.remove('hidden');
     $('setupBox').classList.add('hidden');
     $('resetBox').classList.add('hidden');
@@ -146,6 +144,26 @@ function renderTabs(){
   $('settingsView').classList.toggle('hidden', state.tab !== 'settings');
   $('kindSeg').classList.toggle('hidden', state.tab !== 'lib');
   $('kindSeg').dataset.i = state.kind === 'video' ? '1' : '0';
+}
+
+function countLabel(n, kind){
+  const one = kind === 'photo' ? 'صورة واحدة' : 'فيديو واحد';
+  const two = kind === 'photo' ? 'صورتين' : 'فيديوهين';
+  const few = kind === 'photo' ? 'صور' : 'فيديوهات';
+  const many = kind === 'photo' ? 'صورة' : 'فيديو';
+  if (n === 0) return 'مفيش';
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return n + ' ' + few;
+  return n + ' ' + many;
+}
+
+function itemLabel(n){
+  if (n === 0) return 'فاضي';
+  if (n === 1) return 'عنصر واحد';
+  if (n === 2) return 'عنصرين';
+  if (n <= 10) return n + ' عناصر';
+  return n + ' عنصر';
 }
 
 function renderTimeline(){
