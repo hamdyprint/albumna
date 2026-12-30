@@ -391,12 +391,11 @@ async function buildPdf(items, onProgress){
 
     // A4 portrait 595x842
     const PW = 595.28, PH = 841.89, M = 36;
-    const availW = PW - M * 2, availH = PH - M * 2 - 26;
+    const availW = PW - M * 2, availH = PH - M * 2;
     const s = Math.min(availW / dim.w, availH / dim.h);
     const dw = dim.w * s, dh = dim.h * s;
     const x = (PW - dw) / 2, y = (PH - dh) / 2 + 8;
-    const dateStr = (it.dateText || '').replace(/[\\()]/g, '');
-    const content = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q\nBT /F1 10 Tf ${M} ${M - 12} Td (${asciiOnly(dateStr)}) Tj ET`;
+    const content = `q ${dw.toFixed(2)} 0 0 ${dh.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`;
     const cBytes = enc.encode(content);
     const cHead = enc.encode(`<< /Length ${cBytes.length} >>\nstream\n`);
     const cTail = enc.encode('\nendstream');

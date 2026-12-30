@@ -98,6 +98,7 @@ async function unlockApp(){
     try { await navigator.storage.persist(); } catch (e) {}
   }
   applyTheme(await metaGet('theme', 'light'));
+  await applyBackground();
   await loadData();
   renderAll();
   setTimeout(maybeAutoBackup, 900);
@@ -205,7 +206,21 @@ function cellFor(it, list){
     vb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8.4 5.6l10 6.4-10 6.4z"/></svg>';
     cell.appendChild(vb);
   }
-  cell.onclick = () => openReels(list || state.items.filter(x => x.kind === it.kind), it.id);
+  let pressTimer = null, pressed = false;
+  const stopPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  cell.addEventListener('pointerdown', () => {
+    pressed = false;
+    pressTimer = setTimeout(() => {
+      pressTimer = null; pressed = true;
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+      openDeleteModal(it);
+    }, 600);
+  });
+  ['pointerup', 'pointercancel', 'pointermove', 'pointerleave'].forEach(ev => cell.addEventListener(ev, stopPress));
+  cell.onclick = () => {
+    if (pressed) { pressed = false; return; }
+    openReels(list || state.items.filter(x => x.kind === it.kind), it.id);
+  };
   return cell;
 }
 

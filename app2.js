@@ -54,109 +54,22 @@ function openSheet(html){
 }
 function closeSheet(){ $('sheet').classList.add('hidden'); }
 
-function openItemSheet(it){
-  const d = new Date(it.takenAt);
-  const iso = new Date(it.takenAt - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  openSheet(`
-    <h3>${it.kind === 'photo' ? 'الصورة' : 'الفيديو'}</h3>
-    <p class="note">${esc(fullDate(it.takenAt))} · ${it.dateSource === 'exif' ? 'التاريخ من الملف نفسه' : it.dateSource === 'manual' ? 'تاريخ عدّلته انت' : 'التاريخ من الموبايل'}</p>
-    <p class="note">الحجم: ${bytesLabel(it.size || 0)}${it.kind === 'photo' && it.origSize ? ' (الأصلي ' + bytesLabel(it.origSize) + ')' : ''}</p>
-    <h3 style="margin-top:16px">التاريخ</h3>
-    <input id="sheetDate" type="date" class="field center" value="${iso}">
-    <div class="row" style="justify-content:space-between;margin-top:14px">
-      <button class="btn outline" id="sheetReels">افتح في الريلز</button>
-      <button class="btn danger" id="sheetDel">امسح</button>
-    </div>
-    <button class="btn quiet wide" style="margin-top:8px" id="sheetClose">قفل</button>
-  `);
-  const dateEl = $('sheetDate');
-  if (dateEl) dateEl.onchange = async () => {
-    const v = dateEl.value;
-    if (!v) return;
-    const old = new Date(it.takenAt);
-    const parts = v.split('-').map(Number);
-    it.takenAt = new Date(parts[0], parts[1] - 1, parts[2], old.getHours(), old.getMinutes(), old.getSeconds()).getTime();
-    it.dateSource = 'manual';
-    await dbPut('items', it);
-    await loadData(); renderAll();
-    toast('التاريخ اتعدل.');
-  };
-  $('sheetReels').onclick = () => { closeSheet(); openReels(itemsOfKind(it.kind), it.id); };
-  $('sheetDel').onclick = () => {
-    modalOpen({
-      title: 'تمسح الحاجة دي؟',
-      bodyHtml: '<p class="note">هتتشال من الألبوم خالص. النسخة الاحتياطية القديمة فيها نسخة منها لو عملت واحدة قبل كده.</p>',
-      actions: [
-        { label: 'امسح', style: 'danger', onClick: async () => { await dbDel('items', it.id); await loadData(); renderAll(); closeSheet(); toast('اتمسحت.'); } },
-        { label: 'لا', style: 'ghost' }
-      ]
-    });
-  };
-  $('sheetClose').onclick = closeSheet;
+/* deleting a single item: long-press it in the grid */
+function openDeleteModal(it){
+  modalOpen({
+    title: it.kind === 'photo' ? 'تمسح الصورة دي؟' : 'تمسح الفيديو ده؟',
+    bodyHtml: '<p class="note">هتتشال من الألبوم خالص. لو عندك نسخة احتياطية قديمة، فيها نسخة منها.</p>',
+    actions: [
+      { label: 'امسح', style: 'danger', onClick: async () => {
+          await dbDel('items', it.id);
+          await loadData(); renderAll(); toast('اتمسحت.');
+      } },
+      { label: 'لا', style: 'ghost' }
+    ]
+  });
 }
 
 /* ---------- reels ---------- */
-/* info rows shown inside the viewer: date, place if the file carries it, kind and size */
-function reelInfoRows(it){
-  const rows = [];
-  rows.push('<div class="ri-row"><svg class="ri-ic"><use href="#i-cal"/></svg><span>' +
-    fullDate(it.takenAt) + '</span></div>');
-  if (it.lat != null && it.lon != null) {
-    rows.push('<div class="ri-row"><svg class="ri-ic"><use href="#i-pin"/></svg><span>' +
-      Math.abs(it.lat).toFixed(3) + '° ' + (it.lat >= 0 ? 'ش' : 'ج') + ' · ' +
-      Math.abs(it.lon).toFixed(3) + '° ' + (it.lon >= 0 ? 'ق' : 'غ') + '</span></div>');
-  }
-  rows.push('<div class="ri-row"><svg class="ri-ic"><use href="' +
-    (it.kind === 'photo' ? '#i-photos' : '#i-play') + '"/></svg><span>' +
-    (it.kind === 'photo' ? 'صورة' : 'فيديو') + ' · ' + bytesLabel(it.size || 0) + '</span></div>');
-  return rows.join('');
-}
-
-/* the info bar is hidden until he asks for it: tap the photo, or pull up from the bottom.
-   swiping down puts it away. every other vertical swipe still changes the item. */
-function wireReelInfo(sec, info){
-  let y0 = 0, x0 = 0, t0 = 0, consumed = false, pull = false, moved = false;
-  const shown = () => info.classList.contains('show');
-  const set = on => info.classList.toggle('show', on);
-  sec.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1) return;
-    const t = e.touches[0];
-    y0 = t.clientY; x0 = t.clientX; t0 = Date.now();
-    consumed = false; moved = false;
-    pull = !shown() && t.clientY > window.innerHeight * 0.68;
-  }, { passive: true });
-  sec.addEventListener('touchmove', e => {
-    if (e.touches.length !== 1) return;
-    const t = e.touches[0];
-    const dy = y0 - t.clientY, dx = Math.abs(x0 - t.clientX);
-    if (Math.abs(dy) > 10 || dx > 10) moved = true;
-    if (Math.abs(dy) < Math.abs(dx)) return;
-    if (!shown() && pull && dy > 14) { e.preventDefault(); consumed = true; }
-    else if (shown() && dy < -14) { e.preventDefault(); consumed = true; }
-  }, { passive: false });
-  sec.addEventListener('touchend', e => {
-    if (consumed) { set(!shown()); return; }
-    if (moved || Date.now() - t0 > 400) return;
-    if (e.target.closest && e.target.closest('.reel-info')) return;
-    if (e.target.tagName === 'VIDEO') return;
-    set(!shown());
-  }, { passive: true });
-}
-
-/* a one-time hint so the first look is not a guessing game */
-function maybeShowInfoHint(){
-  let seen = true;
-  try { seen = !!localStorage.getItem('albumna.hint.info'); } catch (e) { seen = true; }
-  if (seen) return;
-  try { localStorage.setItem('albumna.hint.info', '1'); } catch (e) {}
-  const h = document.createElement('div');
-  h.className = 'reel-hint';
-  h.textContent = 'دوس على الصورة تشوف التاريخ';
-  $('reelsView').appendChild(h);
-  requestAnimationFrame(() => h.classList.add('in'));
-  setTimeout(() => { h.classList.remove('in'); setTimeout(() => h.remove(), 400); }, 3200);
-}
-
 function openReels(list, startId){
   if (!list || !list.length) return;
   const feed = $('reelsFeed');
@@ -179,21 +92,14 @@ function openReels(list, startId){
       if (it.poster) v.poster = URL.createObjectURL(it.poster);
       sec.appendChild(v);
     }
-    const info = document.createElement('div');
-    info.className = 'reel-info';
-    info.innerHTML = '<div class="ri-sheet"><div class="ri-rows">' + reelInfoRows(it) + '</div>' +
-      '<button class="ri-edit" type="button">تعديل التاريخ</button></div>';
-    info.querySelector('.ri-edit').onclick = (e) => {
-      e.stopPropagation();
-      document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
-      openItemSheet(it);
-    };
-    sec.appendChild(info);
-    wireReelInfo(sec, info);
+    sec.addEventListener('click', (e) => {
+      if (!$('reelsView').classList.contains('immersive')) return;
+      toggleImmersive(false);
+    });
     feed.appendChild(sec);
   });
   $('reelsView').classList.remove('hidden');
-  maybeShowInfoHint();
+  toggleImmersive(false);
   const idx = Math.max(0, list.findIndex(x => x.id === startId));
   requestAnimationFrame(() => {
     const el = feed.children[idx];
@@ -208,9 +114,12 @@ function openReels(list, startId){
   };
 }
 function updateCounter(i, n){ $('reelsCounter').textContent = (i + 1) + ' / ' + n; }
+function toggleImmersive(on){
+  $('reelsView').classList.toggle('immersive', !!on);
+}
 function closeReels(){
   document.querySelectorAll('#reelsFeed video').forEach(v => v.pause());
-  document.querySelectorAll('#reelsView .reel-hint').forEach(h => h.remove());
+  toggleImmersive(false);
   $('reelsView').classList.add('hidden');
 }
 
@@ -256,7 +165,7 @@ async function renderBackupLine(){
     ? 'آخر نسخة: ' + fullDate(last) + ' · عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes)
     : 'لسه محصلش نسخة. عندك ' + itemLabel(n) + ' بحجم ' + bytesLabel(bytes);
   if ($('lastBackupLine')) $('lastBackupLine').textContent = line;
-  if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات، ومعاه ملف بيانات فيه تاريخ كل صورة وفيديو.';
+  if ($('backupInfo')) $('backupInfo').textContent = 'النسخة بتطلع ملف ZIP واحد فيه الصور والفيديوهات، ومعاه ملف بيانات فيه تفاصيل كل صورة وفيديو.';
 }
 
 /* the backup is offered after every import batch, not on a monthly clock */
@@ -366,6 +275,42 @@ async function runBackup(){
   }
 }
 
+/* ---------- his own background photo ---------- */
+async function applyBackground(){
+  const el = $('bgLayer');
+  if (!el) return;
+  let blob = null;
+  try { blob = await metaGet('bgPhoto', null); } catch (e) { blob = null; }
+  if (!blob) { el.classList.add('hidden'); el.style.backgroundImage = ''; return; }
+  const dark = document.body.classList.contains('theme-dark');
+  const scrim = dark
+    ? 'linear-gradient(rgba(14,8,12,.74), rgba(26,13,24,.8))'
+    : 'linear-gradient(rgba(255,246,241,.7), rgba(255,236,243,.74))';
+  el.style.backgroundImage = scrim + ', url(' + URL.createObjectURL(blob) + ')';
+  el.classList.remove('hidden');
+}
+
+async function setBackgroundFromFile(file){
+  if (!file || !file.type || !file.type.startsWith('image/')) return;
+  showProgress('بحط الخلفية...');
+  try {
+    const c = await compressImage(file);
+    await metaSet('bgPhoto', c.blob);
+    await applyBackground();
+    hideProgress();
+    toast('الخلفية اتغيرت.');
+  } catch (e) {
+    hideProgress();
+    modalInfo('الخلفية ماقدرتش تتحمل. جرّب صورة تانية.');
+  }
+}
+
+async function resetBackground(){
+  await metaSet('bgPhoto', null);
+  await applyBackground();
+  toast('رجعت للخلفية الأصلية.');
+}
+
 /* ---------- PDF ---------- */
 async function exportPdf(){
   const photos = itemsOfKind('photo').sort((a, b) => a.takenAt - b.takenAt);
@@ -374,7 +319,7 @@ async function exportPdf(){
   try {
     const items = photos.map(p => ({
       blob: p.blob, w: p.w, h: p.h,
-      dateText: new Date(p.takenAt).toISOString().slice(0, 10)
+      dateText: ''
     }));
     const blob = await buildPdf(items, (done, total) => updateProgress(done, total, done + ' من ' + total));
     hideProgress();
@@ -476,7 +421,12 @@ function wire(){
   $('themeBtn').onclick = async () => {
     await metaSet('theme', state.theme === 'dark' ? 'light' : 'dark');
     applyTheme(await metaGet('theme', 'light'));
+    applyBackground();
   };
+  $('bgPickBtn').onclick = () => $('bgInput').click();
+  $('bgInput').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) setBackgroundFromFile(f); e.target.value = ''; };
+  $('bgResetBtn').onclick = resetBackground;
+  $('reelsExpand').onclick = () => toggleImmersive(!$('reelsView').classList.contains('immersive'));
   $('backupNowBtn').onclick = runBackup;
   $('pdfBtn').onclick = exportPdf;
   $('changePassBtn').onclick = changePassword;
